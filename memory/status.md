@@ -4,5 +4,6 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-18 | claude (orchestrator) | Branch `claude/initial-structure`: subagents in `.claude/agents/`, module table and root/lockfile, tests, issues and security review rules in `AGENTS.md`, decisions 0001 and 0002. |
 | 2026-12-18 | david | Repository docs and agent configuration translated to English; agents still reply to David in Spanish. |
 | 2026-12-18 | claude (orchestrator) | Moved subagents from `agentes/claude/` to `.claude/agents/`. Sent David a proposed structure and improvements; no code yet. |

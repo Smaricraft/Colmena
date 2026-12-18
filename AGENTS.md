@@ -23,7 +23,55 @@ An open-source desktop app for working with several AI agents at once and seeing
 | `memory/` | Live project status, quotas and lessons learned | Orchestrator; other agents only append entries |
 | `agents/` | AI team and fallback chains | Orchestrator, approved by David |
 | `agents/grok-bot.md` | Grok Bot's night shift: the five overnight bots, their schedule and rules | Orchestrator only, approved by David |
-| Code (`core/`, `apps/`…) | Defined by the orchestrator in the initial structure | The assigned agent, inside its own folder only |
+| Code | One folder per module, see "Code modules" below | The module's assigned agent, inside that folder only |
+| Repository root | Workspace manifests and project-wide config | Claude only, see "Root files and lockfiles" |
+
+## Code modules
+
+Each module lives in exactly one folder, so "only touch your own folder" can be checked on every PR. The primary agent comes from `docs/vision.md`; fallbacks follow the named chain in `agents/team.yaml`. Where the vision's module table disagrees with this file or `agents/team.yaml`, these two win.
+
+| Module | Folder | Contents | Primary | Chain |
+| --- | --- | --- | --- | --- |
+| Contracts | `contracts/` | Rust crate `colmena-contracts` (source of truth), generated TypeScript in `contracts/generated/ts/` and JSON Schema in `contracts/schema/` (see decision 0002) | Claude | `critical_code` |
+| Core | `core/` | Rust crate `colmena-core`: event bus, processes and PTYs (ConPTY), git worktrees, event storage, local IPC channel (see decision 0001) | Claude | `critical_code` |
+| Claude Code hooks | `adapters/claude-hooks/` | `colmena-hook` binary that Claude Code runs on each hook and that forwards the event to the core | Grok Build | `general_code` |
+| ACP adapters | `adapters/acp/` | ACP client for Grok Build, OpenCode and Gemini | Grok Build | `general_code` |
+| MCP switchboard | `mcp/` | `colmena-mcp` stdio binary with `delegate`, `ask` and `deliver` | Claude | `critical_code` |
+| Specs | `spec/` | Rust crate `colmena-spec`: Spec Kit reader, criterion-to-test links, traffic light | OpenCode | `general_code` |
+| Desktop app | `apps/desktop/` | Tauri app: `src-tauri/` wires the crates together (kept thin), `src/` is the React + Vite shell | Cursor | `general_code` |
+| Shared UI | `ui/shared/` | Store, event client, base components | Cursor | `ui` |
+| 2D office | `ui/office/` | Board, chat, terminal, diff, communications and spec panels | Cursor | `ui` |
+| 3D world | `ui/world/` | Low-poly building, characters and envelopes (React Three Fiber) | Cursor | `ui` |
+| End-to-end tests | `tests/e2e/` | Tests that drive the whole app | Copilot | `tests` |
+| Docs | `docs/` (except `prd/`, `specs/`, `decisions/`) | README, user guide, contributor guide | Antigravity | `docs` |
+
+## Root files and lockfiles
+
+- **Root files are Claude-only:** `Cargo.toml`, `package.json`, `pnpm-workspace.yaml`, `rust-toolchain.toml`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` and any other file at the repository root. If you need a change there (for example a workspace entry for a new crate or package), say so in your issue and the orchestrator makes it on a `claude/` branch.
+- **Lockfiles are the exception:** any agent may change `Cargo.lock` or `pnpm-lock.yaml` when it adds, removes or updates a dependency of its own module. The PR must list each dependency change and why it is needed.
+- **Never hand-merge a lockfile conflict:** rebase on `master` and regenerate it with `cargo` or `pnpm`.
+
+## Tests
+
+- **Unit and integration tests are written by the module's author**, inside the module: `#[cfg(test)]` modules and the crate's `tests/` folder in Rust, files next to the source in TypeScript.
+- **Copilot owns `tests/e2e/`.** It only adds tests inside another module when its issue says so explicitly.
+- Every `C-XX` criterion has at least one test whose name or doc comment contains its id (for example `c07_cannot_book_taken_slot`).
+
+## Commands
+
+To be filled once the Tauri skeleton exists.
+
+## Tasks and issues
+
+- **The Spec Kit `tasks.md` of each feature is the plan.** It lives in `docs/specs/<feature>/`.
+- **Every task the orchestrator hands out becomes a GitHub issue** labelled with the AI that does it (`claude`, `cursor`, `copilot`, `opencode`, `antigravity`, `grokbot`). The issue states the folder, the `C-XX` criteria, the tests expected and a link to the spec, so any AI can pick it up with no prior context.
+- **The PR closes its issue** with `Closes #N` in the description.
+- On a fallback, the orchestrator moves the issue's AI label to the new agent and the `blocked` label is used when no agent in the chain has quota.
+
+## Pull request review
+
+- **Every PR** is reviewed by `claude/reviewer` before it reaches David.
+- **PRs that touch `core/` or `contracts/`** also need a second, security-focused review by Grok Bot. The PR gets the `security` label, and it is not "ready" until Grok Bot's findings are answered.
 
 ## Branches and commits
 
@@ -31,7 +79,7 @@ An open-source desktop app for working with several AI agents at once and seeing
 - One branch per task and per AI: `<ai>/<short-task>`. Examples: `cursor/event-bus`, `claude/contracts-v1`, `opencode/install-docs`, `grokbot/dependency-security`.
 - Branches are free: create as many as you need. Never two AIs on the same branch at the same time.
 - Small, frequent commits using Conventional Commits: `feat(core): in-memory event bus`, `fix(ui): …`, `docs: …`, `test: …`.
-- Every task ends in a PR to `master` that states: what changes, which `C-XX` criteria it meets, which tests prove it, and what is still pending.
+- Every task ends in a PR to `master` that states: what changes, which `C-XX` criteria it meets, which tests prove it, what is still pending, and `Closes #N` for its issue.
 
 ## Definition of done
 

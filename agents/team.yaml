@@ -87,5 +87,6 @@ chains:
   tests:          [copilot, opencode/tester, claude/tester, cursor]
   docs:           [antigravity, opencode/docs-writer, claude/docs-writer]
   pr_review:      [claude/reviewer, wait]   # nobody else approves PRs
+  security_review: [grok_bot_security, wait] # second review for PRs touching core/ or contracts/
   orchestrator:   [claude, cursor_temporary] # see fallbacks.md, case 4
   assistant:      [grok, claude-haiku]       # Agustín
