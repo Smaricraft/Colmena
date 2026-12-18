@@ -24,6 +24,7 @@ Any of these in the agent's output: "quota", "rate limit", "usage limit", "limit
 
 1. **Critical code (core, contracts):** no Claude, no progress. It waits; late is better than wrong.
 2. **PR review:** only `claude/reviewer`. If Claude is out, PRs wait.
+   PRs that touch `core/` or `contracts/` also need Grok Bot's security review. If the X pool is out, those PRs wait too.
 3. **Cursor and Grok Build share a pool:** if Cursor runs out of quota, so does Grok Build. Grok Build only covers for Cursor when Cursor fails for another reason.
 4. **The orchestrator runs out (Claude has no quota):** Agustín notices, opens a temporary orchestrator with Cursor in the `master` worktree and gives it this file. The temporary orchestrator only dispatches tasks that are already specified: it does not change specs, and it does not review or approve PRs. When Claude is back, it hands control back with a summary.
 5. **Never** spend extra money to keep going (additional usage, third-party models in Cursor, paid credits). If the only way forward costs money, wait and tell David.
