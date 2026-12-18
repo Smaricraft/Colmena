@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+# Cargo fails when a member glob matches nothing, so "apps/*/src-tauri" cannot
+# be listed before the first Tauri crate exists. Task T2 (#5) adds
+# "apps/*/src-tauri" here in the same PR that creates apps/desktop/src-tauri.
+members = ["contracts", "core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Smaricraft/Colmena"
+
+[workspace.dependencies]
+colmena-contracts = { path = "contracts" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ts-rs = "12"
