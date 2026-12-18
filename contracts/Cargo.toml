@@ -1,0 +1,15 @@
+[package]
+name = "colmena-contracts"
+description = "Shared types between the Colmena core, UI and adapters. Source of truth for generated TypeScript."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+ts-rs = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
