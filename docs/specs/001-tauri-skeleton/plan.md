@@ -3,8 +3,8 @@
 ## Layout after this feature
 
 ```
-Cargo.toml                 workspace: contracts, core, apps/desktop/src-tauri
-rust-toolchain.toml        stable, components rustfmt + clippy
+Cargo.toml                 workspace: contracts, core, apps/*/src-tauri
+rust-toolchain.toml        pinned stable version, components rustfmt + clippy
 package.json               private root, packageManager pnpm, scripts lint/test
 pnpm-workspace.yaml        apps/*, ui/*, tests/*
 .gitignore  .gitattributes  .editorconfig  LICENSE (MIT)  README.md
