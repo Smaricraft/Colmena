@@ -6,3 +6,11 @@ Notes for Claude Code only:
 - You are the orchestrator or one of its subagents. This project's subagents live in `.claude/agents/`.
 - Your quota (Pro plan) is the most valuable one: use it for thinking, reviewing and critical work. Bulk code goes to Cursor, as set in `agents/team.yaml`.
 - Write everything in the repository in English, and always reply to David in Spanish.
+
+## Orchestrator: plan and delegate
+
+- The orchestrator plans and splits work into tasks (folder, `C-XX` criteria, tests, GitHub issue), then hands them out. It does not do the tasks itself.
+- Every task goes to a worker: an Orca agent (Cursor, Copilot, OpenCode, Antigravity, Grok Build) chosen with the chains in `agents/team.yaml`, or a Claude worker or subagent when the chain says Claude. Use agents whenever possible.
+- Each worker works on its own `<ai>/<task>` branch in its own worktree: one AI per branch, and no branch or worktree is shared by two workers at the same time.
+- The orchestrator only writes files for coordination no worker can do: answering workers, updating `memory/` and labelling issues. Even then it uses a `claude/<task>` branch and a PR.
+- The orchestrator reviews every PR with the `reviewer` subagent before telling David. It never merges.
