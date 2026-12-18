@@ -2,13 +2,13 @@
 
 Each task becomes a GitHub issue labelled with its agent. A task starts when the ones it depends on are merged. If David agrees, a task can instead start stacked on the branch of the task it depends on.
 
-| Task | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
+| Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T1. Workspace root, contracts and core crates | Claude (`critical_code`) | `claude/workspace-skeleton` | root files, `contracts/`, `core/` | C-01 to C-05 | — |
-| T2. Tauri desktop app | Cursor (`general_code`) | `cursor/tauri-desktop-app` | `apps/desktop/` | C-06 to C-09 | T1 |
-| T4. End-to-end smoke test | Copilot (`tests`) | `copilot/e2e-smoke` | `tests/e2e/` | C-10 | T2 |
-| T3. Windows CI and commands | Claude (`critical_code`, root) | `claude/ci-windows` | `.github/`, `AGENTS.md` "Commands" | C-11, C-12 | T2, T4 |
-| T5. Development guide | Antigravity (`docs`) | `antigravity/dev-guide` | `docs/development.md` | C-13 | T3 |
+| T1 (#4). Workspace root, contracts and core crates | Claude (`critical_code`) | `claude/workspace-skeleton` | root files, `contracts/`, `core/` | C-01 to C-05 | — |
+| T2 (#5). Tauri desktop app | Cursor (`general_code`) | `cursor/tauri-desktop-app` | `apps/desktop/` | C-06 to C-09 | T1 |
+| T4 (#6). End-to-end smoke test | Copilot (`tests`) | `copilot/e2e-smoke` | `tests/e2e/` | C-10 | T2 |
+| T3 (#7). Windows CI and commands | Claude (`critical_code`, root) | `claude/ci-windows` | `.github/`, `AGENTS.md` "Commands" | C-11, C-12 | T2, T4 |
+| T5 (#8). Development guide | Antigravity (`docs`) | `antigravity/dev-guide` | `docs/development.md` | C-13 | T3 |
 
 ## Notes
 
