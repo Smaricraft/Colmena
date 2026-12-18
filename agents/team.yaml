@@ -1,0 +1,59 @@
+# Colmena AI team.
+# "pool" is where an agent's quota comes from: two agents on the same pool run out together,
+# so a fallback ALWAYS has to jump to a different pool.
+
+pools:
+  x_subscription: "X Premium: one weekly pool shared by Cursor, Grok Build, Grok Bot and Agustín"
+  claude_pro: "Claude Pro plan: 5-hour window and weekly limit"
+  copilot: "Copilot Student: 200 credits per month"
+  google: "Google student plan: limited weekly Antigravity quota"
+  opencode: "Depends on the provider configured in OpenCode"
+
+agents:
+  claude:
+    pool: claude_pro
+    orca_command: claude
+    models: [opus-5.5, sonnet-5.5, haiku-5.5]
+    strong_at: [architecture, contracts, review, Rust core]
+    subagents: [developer, reviewer, tester, docs-writer]   # in .claude/agents/
+  cursor:
+    pool: x_subscription
+    orca_command: cursor-agent
+    models: [composer-2.5, grok-4.7]       # never GPT or Claude inside Cursor
+    strong_at: [bulk code, UI, adapters]
+  grok_build:
+    pool: x_subscription
+    orca_command: grok
+    strong_at: [long, mechanical tasks]
+    note: "Same pool as Cursor: useless as a fallback when the problem is quota"
+  opencode:
+    pool: opencode
+    orca_command: opencode
+    strong_at: [documentation, simple tasks]
+    note: "Slow: avoid for urgent tasks"
+    subagents: [developer, tester, docs-writer]   # in .opencode/agents/
+  copilot:
+    pool: copilot
+    orca_command: copilot
+    strong_at: [small tests]
+  antigravity:
+    pool: google
+    orca_command: agy
+    strong_at: [documentation]
+    note: "Quota nearly used up: primary for docs only when it has headroom"
+  grok_bot:
+    pool: x_subscription
+    outside_orca: true
+    strong_at: [overnight work, security, vulnerabilities, documentation]
+    note: "Works in the cloud on GitHub and only opens PRs; never merges"
+
+# Who does each kind of work, in order. The first one is primary; the rest are fallbacks.
+chains:
+  general_code:   [cursor, opencode, claude/developer, copilot]
+  critical_code:  [claude, wait]            # core and contracts: without Claude, wait
+  ui:             [cursor, opencode, claude/developer]
+  tests:          [copilot, opencode/tester, claude/tester, cursor]
+  docs:           [antigravity, opencode/docs-writer, claude/docs-writer]
+  pr_review:      [claude/reviewer, wait]   # nobody else approves PRs
+  orchestrator:   [claude, cursor_temporary] # see fallbacks.md, case 4
+  assistant:      [grok, claude-haiku]       # Agustín
