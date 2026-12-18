@@ -22,6 +22,7 @@ An open-source desktop app for working with several AI agents at once and seeing
 | `contracts/` | Event and message formats, shared types | Claude only (orchestrator, or the `developer` subagent when allowed) |
 | `memory/` | Live project status, quotas and lessons learned | Orchestrator; other agents only append entries |
 | `agents/` | AI team and fallback chains | Orchestrator, approved by David |
+| `agents/grok-bot.md` | Grok Bot's night shift: the five overnight bots, their schedule and rules | Orchestrator only, approved by David |
 | Code | One folder per module, see "Code modules" below | The module's assigned agent, inside that folder only |
 | Repository root | Workspace manifests and project-wide config | Claude only, see "Root files and lockfiles" |
 

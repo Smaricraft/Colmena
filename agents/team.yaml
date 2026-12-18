@@ -41,11 +41,43 @@ agents:
     orca_command: agy
     strong_at: [documentation]
     note: "Quota nearly used up: primary for docs only when it has headroom"
-  grok_bot:
+  # Grok Bot night shift: five bots in the cloud that only open PRs and never merge.
+  # Full description, rules and safeguards: agents/grok-bot.md
+  grok_bot_security:
+    name: Colmena Security
     pool: x_subscription
     outside_orca: true
-    strong_at: [overnight work, security, vulnerabilities, documentation]
-    note: "Works in the cloud on GitHub and only opens PRs; never merges"
+    schedule: "Every night, 00:40 Europe/Madrid"
+    role: "Hunts vulnerabilities, unsafe code and leaked secrets; writes findings privately"
+    docs: agents/grok-bot.md
+  grok_bot_coder:
+    name: Colmena Coder
+    pool: x_subscription
+    outside_orca: true
+    schedule: "Every night, 01:50 Europe/Madrid"
+    role: "Fixes the most severe open security finding, or else the oldest grokbot issue"
+    docs: agents/grok-bot.md
+  grok_bot_tests:
+    name: Colmena Tests
+    pool: x_subscription
+    outside_orca: true
+    schedule: "Every night, 03:40 Europe/Madrid"
+    role: "Adds missing e2e tests and covers gaps, with small cleanups; never changes behaviour"
+    docs: agents/grok-bot.md
+  grok_bot_docs:
+    name: Colmena Docs
+    pool: x_subscription
+    outside_orca: true
+    schedule: "Every night, 04:50 Europe/Madrid"
+    role: "Keeps docs/ and the README in sync with merged code and specs"
+    docs: agents/grok-bot.md
+  grok_bot_night_lead:
+    name: Colmena Night Lead
+    pool: x_subscription
+    outside_orca: true
+    schedule: "Weekdays, 07:40 Europe/Madrid"
+    role: "Sends David a morning summary in Spanish of overnight PRs, risks and findings; never writes code"
+    docs: agents/grok-bot.md
 
 # Who does each kind of work, in order. The first one is primary; the rest are fallbacks.
 chains:
@@ -55,6 +87,6 @@ chains:
   tests:          [copilot, opencode/tester, claude/tester, cursor]
   docs:           [antigravity, opencode/docs-writer, claude/docs-writer]
   pr_review:      [claude/reviewer, wait]   # nobody else approves PRs
-  security_review: [grok_bot, wait]         # second review for PRs touching core/ or contracts/
+  security_review: [grok_bot_security, wait] # second review for PRs touching core/ or contracts/
   orchestrator:   [claude, cursor_temporary] # see fallbacks.md, case 4
   assistant:      [grok, claude-haiku]       # Agustín
