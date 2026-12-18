@@ -27,7 +27,7 @@ An open-source desktop app for working with several AI agents at once and seeing
 
 ## Code modules
 
-Each module lives in exactly one folder, so "only touch your own folder" can be checked on every PR. The primary agent comes from `docs/vision.md`; fallbacks follow the named chain in `agents/team.yaml`.
+Each module lives in exactly one folder, so "only touch your own folder" can be checked on every PR. The primary agent comes from `docs/vision.md`; fallbacks follow the named chain in `agents/team.yaml`. Where the vision's module table disagrees with this file or `agents/team.yaml`, these two win.
 
 | Module | Folder | Contents | Primary | Chain |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ Each module lives in exactly one folder, so "only touch your own folder" can be 
 
 ## Root files and lockfiles
 
-- **Root files are Claude-only:** `Cargo.toml`, `package.json`, `pnpm-workspace.yaml`, `rust-toolchain.toml`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` and any other file at the repository root. If you need a change there, ask the orchestrator.
+- **Root files are Claude-only:** `Cargo.toml`, `package.json`, `pnpm-workspace.yaml`, `rust-toolchain.toml`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` and any other file at the repository root. If you need a change there (for example a workspace entry for a new crate or package), say so in your issue and the orchestrator makes it on a `claude/` branch.
 - **Lockfiles are the exception:** any agent may change `Cargo.lock` or `pnpm-lock.yaml` when it adds, removes or updates a dependency of its own module. The PR must list each dependency change and why it is needed.
 - **Never hand-merge a lockfile conflict:** rebase on `master` and regenerate it with `cargo` or `pnpm`.
 

@@ -19,7 +19,7 @@ If each side writes its own copy of the types, they drift and the bugs only show
 - **Rust is the single source of truth.** The `contracts/` folder is the `colmena-contracts` crate. Its types derive `serde` for the wire format.
 - **TypeScript types are generated** from the Rust types (default tool: `ts-rs`) into `contracts/generated/ts/`. The UI imports only from there.
 - **JSON Schema is generated** from the same types (default tool: `schemars`) into `contracts/schema/`, for external adapters and documentation.
-- **Generated files are committed** and never edited by hand. A check (a test in the crate, later a CI step) regenerates them and fails if `git diff` is not empty.
+- **Generated files are committed** and never edited by hand. A check (a test in the crate, later a CI step) regenerates them and fails if `git diff` is not empty. The check covers both outputs, because the two generators can read `serde` attributes differently.
 - **Versioning:** every event and message carries a schema version. Adding optional fields is a minor change; removing or renaming a field, or changing its meaning, is a major change and needs a new decision record.
 - Only Claude changes `contracts/`, as `AGENTS.md` already says. Changes to Tauri commands that use these types follow the same rule.
 
