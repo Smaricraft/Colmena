@@ -26,7 +26,7 @@ An open-source desktop app for working with several AI agents at once and seeing
 
 ## Branches and commits
 
-- `master` is protected: nobody commits to it directly or merges. Only David merges.
+- `master` is protected: nobody commits or pushes to it directly. Every change, however small, reaches `master` through a pull request, and only David merges.
 - One branch per task and per AI: `<ai>/<short-task>`. Examples: `cursor/event-bus`, `claude/contracts-v1`, `opencode/install-docs`, `grokbot/dependency-security`.
 - Branches are free: create as many as you need. Never two AIs on the same branch at the same time.
 - Small, frequent commits using Conventional Commits: `feat(core): in-memory event bus`, `fix(ui): …`, `docs: …`, `test: …`.
@@ -45,7 +45,9 @@ Do not stop silently and do not retry in a loop. Follow `agents/fallbacks.md`: c
 
 ## Never
 
-- Merge into `master`, force-push (`--force`) or delete someone else's branch.
+- Merge into `master`, push to `master`, force-push (`--force`) or delete someone else's branch. A local `pre-push` hook blocks pushes to `master`.
+- Skip git hooks (`--no-verify`) or change `.git/hooks/`.
+- Commit on `master`, including the orchestrator: even status updates and spec changes go on a branch (`claude/<task>`) with a PR.
 - Commit secrets (`.env`, keys, tokens). If you see one, stop and report it.
 - Use third-party models inside Cursor (GPT, Claude): they are billed separately. In Cursor, use only Composer or Grok.
 - Change `contracts/` unless you are Claude.
