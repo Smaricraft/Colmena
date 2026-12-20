@@ -1,0 +1,31 @@
+C-09 checks on Windows (2026-12-20)
+
+pnpm install
+  OK
+
+pnpm --filter @colmena/desktop build
+  OK (tsc + vite build)
+
+cargo build --workspace
+  OK
+
+cargo fmt --all --check
+  OK
+
+cargo clippy --workspace --all-targets -- -D warnings
+  OK
+
+cargo test --workspace
+  OK (colmena-desktop: c07_app_info_command, c08_capabilities_minimal)
+
+pnpm lint
+  OK
+
+pnpm test
+  OK (c06_window_config, c07_shows_version)
+
+pnpm --filter @colmena/desktop tauri build --no-bundle
+  OK -> target/release/colmena-desktop.exe
+
+Manual: launched colmena-desktop.exe — window title "Colmena", shows "Colmena v0.1.0".
+Screenshot: apps/desktop/docs/tauri-dev-screenshot.png

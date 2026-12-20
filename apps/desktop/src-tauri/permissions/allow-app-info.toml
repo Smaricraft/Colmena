@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-app-info"
+description = "Allows calling the app_info command"
+commands.allow = ["app_info"]

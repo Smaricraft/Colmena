@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-20 | cursor | Branch `cursor/tauri-desktop-app` (#5): `@colmena/desktop` Tauri 2 shell with `app_info`, minimal capabilities, C-06 to C-09 green locally. |
 | 2026-12-18 | claude (developer) | Branch `claude/workspace-skeleton` (#4): Cargo and pnpm workspaces, pinned toolchain, `colmena-contracts` with `AppInfo` and generated TS, `colmena-core::app_info()`. C-01 to C-05 green locally. `apps/*/src-tauri` member waits for T2 (Cargo rejects an empty glob). |
 | 2026-12-18 | claude (orchestrator) | Branch `claude/initial-structure`: subagents in `.claude/agents/`, module table and root/lockfile, tests, issues and security review rules in `AGENTS.md`, decisions 0001 and 0002. |
 | 2026-12-18 | david | Repository docs and agent configuration translated to English; agents still reply to David in Spanish. |
