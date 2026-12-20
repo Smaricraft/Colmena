@@ -4,7 +4,7 @@ Summary of the decisions made so far, so any agent starts with full context. The
 
 ## How the work is organized
 
-- **David** decides, reviews and is the only one who merges into `master`.
+- **David** decides and reviews. He merges into `master`, and so may the Claude orchestrator once the reviewer says ok (see `AGENTS.md`).
 - **Agustín** is David's single assistant bot in Orca (Grok). He does not code: he asks each project's orchestrator for status and passes on David's requests.
 - **The orchestrator** is a fixed Claude session in this project's `master` worktree. It splits work into tasks and dispatches workers with Orca's orchestration.
 - **Workers** are agent sessions, each on its own branch and worktree, chosen with the chains in `agents/team.yaml`.
