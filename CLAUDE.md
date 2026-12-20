@@ -14,5 +14,5 @@ Notes for Claude Code only:
 - Critical code (`core/`, `contracts/`, `mcp/`) follows the `critical_code` chain (`claude`, then wait): only Claude, never another AI. Without Claude quota it waits.
 - Each worker works on its own `<ai>/<task>` branch in its own worktree: one AI per branch, and no branch or worktree is shared by two workers at the same time.
 - The orchestrator only writes what AGENTS.md gives it or no worker can do: specs in `docs/specs/`, the PRD, decision records in `docs/decisions/`, `agents/`, `memory/`, root files, answers to workers and issue labels. Always on a `claude/<task>` branch with a PR.
-- The orchestrator reviews every PR with the `reviewer` subagent, plus Grok Bot's security review for `core/` and `contracts/`, before telling David. It never merges.
+- The orchestrator reviews every PR with the `reviewer` subagent, plus Grok Bot's security review for `core/` and `contracts/`, before telling David. Once the reviewer says ok, the orchestrator may merge it (David's standing permission of 2026-12-21), pinned with `gh pr merge --match-head-commit <reviewed sha>`.
 - When Claude is out of quota, case 4 of `agents/fallbacks.md` applies: a temporary Cursor orchestrator that only dispatches tasks that are already specified, and that does not review or approve PRs.
