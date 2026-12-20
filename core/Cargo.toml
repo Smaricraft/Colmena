@@ -1,0 +1,11 @@
+[package]
+name = "colmena-core"
+description = "Colmena core: event bus, processes, worktrees and storage."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+colmena-contracts = { workspace = true }

@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-18 | claude (developer) | Branch `claude/workspace-skeleton` (#4): Cargo and pnpm workspaces, pinned toolchain, `colmena-contracts` with `AppInfo` and generated TS, `colmena-core::app_info()`. C-01 to C-05 green locally. `apps/*/src-tauri` member waits for T2 (Cargo rejects an empty glob). |
 | 2026-12-18 | claude (worker) | CLAUDE.md: orchestrator plans and delegates; one AI and branch per task. |
 | 2026-12-18 | claude (orchestrator) | v1 started: PRD, user profiles and stories, and spec 001 (Tauri skeleton, C-01 to C-13, tasks T1 to T5) on `claude/v1-prd-and-skeleton-spec`. |
 | 2026-12-18 | claude (orchestrator) | Branch `claude/initial-structure`: subagents in `.claude/agents/`, module table and root/lockfile, tests, issues and security review rules in `AGENTS.md`, decisions 0001 and 0002. |
