@@ -3,7 +3,7 @@
 ## Layout after this feature
 
 ```
-Cargo.toml                 workspace: contracts, core, apps/*/src-tauri
+Cargo.toml                 workspace: contracts, core (T1); apps/*/src-tauri (T2)
 rust-toolchain.toml        pinned stable version, components rustfmt + clippy
 package.json               private root, packageManager pnpm, scripts lint/test
 pnpm-workspace.yaml        apps/*, ui/*, tests/*
@@ -33,7 +33,7 @@ docs/development.md
 | Root files, `.github/` | Claude |
 | `contracts/`, `core/` | Claude |
 | `apps/desktop/` | Cursor |
-| `tests/e2e/` | Copilot |
+| `tests/e2e/` | OpenCode (Copilot skipped for #6 by David's decision) |
 | `docs/development.md` | Antigravity (docs chain) |
 
 ## Risks
