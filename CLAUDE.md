@@ -11,8 +11,8 @@ Notes for Claude Code only:
 
 - The orchestrator plans and splits work into tasks (folder, `C-XX` criteria, tests, GitHub issue), then hands them out. It does not do the tasks itself.
 - Every task goes to a worker: an Orca agent (Cursor, Copilot, OpenCode, Antigravity, Grok Build) chosen with the chains in `agents/team.yaml`, or a Claude worker or subagent when the chain says Claude. Use agents whenever possible.
-- Critical code (`core/`, `contracts/`, `mcp/`) follows the `critical_code` chain: only Claude workers or subagents, never another AI. Without Claude quota it waits.
+- Critical code (`core/`, `contracts/`, `mcp/`) follows the `critical_code` chain (`claude`, then wait): only Claude, never another AI. Without Claude quota it waits.
 - Each worker works on its own `<ai>/<task>` branch in its own worktree: one AI per branch, and no branch or worktree is shared by two workers at the same time.
 - The orchestrator only writes what AGENTS.md gives it or no worker can do: specs in `docs/specs/`, the PRD, decision records in `docs/decisions/`, `agents/`, `memory/`, root files, answers to workers and issue labels. Always on a `claude/<task>` branch with a PR.
-- The orchestrator reviews every PR with the `reviewer` subagent before telling David. It never merges.
-- When Claude is out of quota, case 4 of `agents/fallbacks.md` applies: a temporary Cursor orchestrator that only dispatches tasks that are already specified.
+- The orchestrator reviews every PR with the `reviewer` subagent, plus Grok Bot's security review for `core/` and `contracts/`, before telling David. It never merges.
+- When Claude is out of quota, case 4 of `agents/fallbacks.md` applies: a temporary Cursor orchestrator that only dispatches tasks that are already specified, and that does not review or approve PRs.
