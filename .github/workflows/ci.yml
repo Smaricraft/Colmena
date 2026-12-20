@@ -4,8 +4,7 @@ name: CI
 
 on:
   pull_request:
-    # opencode/e2e-smoke is the base of the stacked T3 PR (#7); drop it once that stack is merged.
-    branches: [master, opencode/e2e-smoke]
+    branches: [master]
   push:
     branches: [master]
   workflow_dispatch:
