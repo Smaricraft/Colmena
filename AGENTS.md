@@ -59,7 +59,25 @@ Each module lives in exactly one folder, so "only touch your own folder" can be 
 
 ## Commands
 
-To be filled once the Tauri skeleton exists.
+Commands run in PowerShell on Windows, from the repository root. CI (`.github/workflows/ci.yml`) runs them in this order:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm --filter @colmena/desktop build
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+pnpm lint
+pnpm test
+pnpm --filter @colmena/desktop tauri build --no-bundle
+cargo install tauri-driver --locked
+pnpm --filter @colmena/e2e test:e2e
+```
+
+- `cargo install tauri-driver --locked` is a one-time setup for the e2e test; the e2e script downloads the Edge WebDriver that matches the installed WebView2 (see `tests/e2e/README.md`).
+- `cargo build --workspace` builds every crate without the Tauri bundle step.
+- `pnpm --filter @colmena/desktop tauri dev` starts the app in development mode.
+- `cargo run -p colmena-contracts --example export_ts` regenerates the TypeScript contract types in `contracts/generated/ts/`; `cargo test --workspace` fails if they are out of date.
 
 ## Tasks and issues
 
