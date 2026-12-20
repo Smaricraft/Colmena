@@ -2,3 +2,7 @@ packages:
   - "apps/*"
   - "ui/*"
   - "tests/*"
+allowBuilds:
+  edgedriver: false
+  geckodriver: false
+  esbuild: false
