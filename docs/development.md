@@ -244,3 +244,19 @@ Never edit files under `contracts/generated/ts/` by hand. After changing a contr
 - When WebView2 updates, `msedgedriver.exe` must match the installed WebView2 version. Each version is cached separately under `%LOCALAPPDATA%\colmena-e2e\msedgedriver\<version>\`.
 - If a download was interrupted or a cached driver fails with a version mismatch, delete `%LOCALAPPDATA%\colmena-e2e\msedgedriver\` and re-run `pnpm --filter @colmena/e2e test:e2e` with network access to `https://msedgedriver.microsoft.com`.
 - Check the detected WebView2 version with the `reg query` command in [Prerequisites](#webview2-runtime). If `msedgedriver.microsoft.com` returns HTTP 404 for a brand-new or preview WebView2 build, wait for Microsoft to publish the matching driver.
+
+### e2e test fails with `DevToolsActivePort file doesn't exist` in an elevated shell
+
+- When WebView2 Runtime 150 or later runs from an elevated (administrator) shell, it ignores `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, the only channel `msedgedriver` uses to turn on remote debugging. `msedgedriver` cannot connect and `pnpm --filter @colmena/e2e test:e2e` fails with `DevToolsActivePort file doesn't exist`.
+- Run the e2e test from a normal, non-elevated PowerShell window.
+- If an elevated shell is unavoidable, set the same HKLM policy that CI sets, scoped to `colmena-desktop.exe`. Run this in an administrator PowerShell:
+
+  ```powershell
+  reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v "colmena-desktop.exe" /t REG_SZ /d "--remote-debugging-port=0 --enable-automation" /f
+  ```
+
+- Remove the policy value when you no longer need it:
+
+  ```powershell
+  reg delete "HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v "colmena-desktop.exe" /f
+  ```
