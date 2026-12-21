@@ -5,6 +5,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | Date and time | Who | What |
 | --- | --- | --- |
 | 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows CI `c10_smoke` passed on this branch. |
+| 2026-12-21 | claude (orchestrator) | `docs/how-we-work.md`: plain-language explanation of the AI team workflow, linked from README. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-hardening` (#31): actions pinned to SHAs, 7-day e2e log retention, PR-only cancel-in-progress, release C-27 perf step. |
 | 2026-12-21 | claude (orchestrator) | README links the development guide; Antigravity nearly out of tokens, docs go to OpenCode. |
 | 2026-12-21 | antigravity | Branch `antigravity/dev-guide` (#8): Windows development guide in `docs/development.md` (C-13); checked prerequisites, `pnpm install --frozen-lockfile`, frontend build, `cargo fmt`, `cargo clippy`, `cargo test --workspace`, `pnpm lint`, and `pnpm test`. |
