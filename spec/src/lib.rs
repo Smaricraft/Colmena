@@ -14,8 +14,7 @@ pub mod links;
 /// T3: test results (JUnit, libtest), merging and the traffic light (C-61 to C-64).
 pub mod results;
 
-// The skeleton declares the shared dependencies up front, so the parallel tasks
-// never edit `Cargo.toml` or `Cargo.lock`. Remove these lines once the modules
-// use them.
+// The skeleton declares the shared dependencies up front, so the tasks never
+// edit `Cargo.toml` or `Cargo.lock`. Task T4 removes these two lines.
 use quick_xml as _;
 use regex as _;
