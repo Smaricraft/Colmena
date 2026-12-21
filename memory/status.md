@@ -5,9 +5,10 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | Date and time | Who | What |
 | --- | --- | --- |
 | 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows CI `c10_smoke` passed on this branch. |
+| 2026-12-21 | claude (worker) | Branch `claude/ci-hardening` (#31): actions pinned to SHAs, 7-day e2e log retention, PR-only cancel-in-progress, release C-27 perf step. |
 | 2026-12-21 | claude (orchestrator) | README links the development guide; Antigravity nearly out of tokens, docs go to OpenCode. |
 | 2026-12-21 | antigravity | Branch `antigravity/dev-guide` (#8): Windows development guide in `docs/development.md` (C-13); checked prerequisites, `pnpm install --frozen-lockfile`, frontend build, `cargo fmt`, `cargo clippy`, `cargo test --workspace`, `pnpm lint`, and `pnpm test`. |
-| 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7): e2e fixed on `windows-latest`. The runner is elevated, so WebView2 158 ignored msedgedriver's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; CI now sets the HKLM `AdditionalBrowserArguments` policy. Full CI green. |
+| 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7, PR #14): Windows CI workflow (C-11), the AGENTS.md "Commands" section (C-12) and stale root `Cargo.toml` comment removed. e2e fixed on `windows-latest`: the runner is elevated, so WebView2 158 ignored msedgedriver's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; CI now sets the HKLM `AdditionalBrowserArguments` policy. Full CI green. |
 | 2026-12-21 | claude (orchestrator) | Decision 0004 (bus frames and IPC handshake contracts). |
 | 2026-12-21 | claude (orchestrator) | Spec 005 (Claude Code hooks and the local IPC channel, C-41 to C-52). |
 | 2026-12-21 | claude (orchestrator) | Spec 004 (worktree management in the core, C-33 to C-40). |
@@ -15,7 +16,6 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | 2026-12-21 | claude (orchestrator) | Spec 002 (contracts v1, C-14 to C-22) and decision 0003 (event and message format v1). |
 | 2026-12-21 | claude (orchestrator) | `agents/team.yaml`: OpenCode cannot push; the orchestrator pushes its branches. |
 | 2026-12-21 | claude (orchestrator) | End of day. Merged #9, #10, #11, #12 and #13 (issues #4, #5 and #6 closed). Open: PR #14 (#7, Windows CI, Claude) waiting for its first CI run and review. Next: review and merge #14, then T5 (#8, development guide; Antigravity, else the `docs` chain). Notes: OpenCode cannot `git push` (the orchestrator pushes its branches); the orchestrator may now merge after the reviewer's ok. |
-| 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7): Windows CI workflow (C-11) and the AGENTS.md "Commands" section (C-12); stale root `Cargo.toml` comment removed. |
 | 2026-12-21 | opencode | Branch `opencode/e2e-smoke` (#6): `@colmena/e2e` WebdriverIO + `tauri-driver` + msedgedriver smoke test (`c10_smoke`, C-10) green locally; root `pnpm-workspace.yaml` `allowBuilds` exception granted by the orchestrator. |
 | 2026-12-20 | cursor | Branch `cursor/tauri-desktop-app` (#5): `@colmena/desktop` Tauri 2 shell with `app_info`, minimal capabilities, C-06 to C-09 green locally. |
 | 2026-12-18 | claude (developer) | Branch `claude/workspace-skeleton` (#4): Cargo and pnpm workspaces, pinned toolchain, `colmena-contracts` with `AppInfo` and generated TS, `colmena-core::app_info()`. C-01 to C-05 green locally. `apps/*/src-tauri` member waits for T2 (Cargo rejects an empty glob). |
