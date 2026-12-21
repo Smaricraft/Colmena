@@ -57,7 +57,7 @@ In build order. Specs so far: `001`, `002`, `003`; the rest are written as each 
 | 008 | MCP switchboard: `delegate`, `ask`, `deliver` | — | US-05, US-06 |
 | 009 | 2D office: agents, timeline, agent panel | — | US-04, US-06 |
 | 010 | Communications panel and alerts | — | US-07, US-08 |
-| 011 | Spec panel and criteria traffic light | — | US-09, US-10, US-11 |
+| 011 | Spec panel and criteria traffic light | `docs/specs/011-spec-traffic-light/` | US-09, US-10, US-11 |
 | 012 | Simple 3D world | — | US-01, US-12 |
 | 013 | First-run assistant and reversible project connection | — | US-15 |
 

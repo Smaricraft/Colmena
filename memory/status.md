@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | claude (orchestrator) | Spec 011 (spec reader, test links, traffic light; C-53 to C-66) and the `spec/` crate skeleton, so Grok Bot can build T1 to T3 overnight in parallel. |
 | 2026-12-21 | opencode | Branch `opencode/dev-guide-elevated` (#35): troubleshooting entry in `docs/development.md` for elevated shells and the e2e test (`DevToolsActivePort file doesn't exist`), with the WebView2 HKLM policy `reg add` and `reg delete` commands. |
 | 2026-12-21 | claude (orchestrator) | `docs/how-we-work.md`: plain-language explanation of the AI team workflow, linked from README. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-hardening` (#31): actions pinned to SHAs, 7-day e2e log retention, PR-only cancel-in-progress, release C-27 perf step. |

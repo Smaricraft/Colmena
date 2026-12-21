@@ -1,0 +1,12 @@
+[package]
+name = "colmena-spec"
+description = "Colmena specs: Spec Kit reader, criterion-to-test links and the traffic light."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
+quick-xml = "0.37"
