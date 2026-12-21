@@ -4,7 +4,8 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
-| 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows `c10_smoke` still needs CI verification. |
+| 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows CI `c10_smoke` passed on this branch. |
+| 2026-12-21 | claude (orchestrator) | README links the development guide; Antigravity nearly out of tokens, docs go to OpenCode. |
 | 2026-12-21 | antigravity | Branch `antigravity/dev-guide` (#8): Windows development guide in `docs/development.md` (C-13); checked prerequisites, `pnpm install --frozen-lockfile`, frontend build, `cargo fmt`, `cargo clippy`, `cargo test --workspace`, `pnpm lint`, and `pnpm test`. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7): e2e fixed on `windows-latest`. The runner is elevated, so WebView2 158 ignored msedgedriver's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; CI now sets the HKLM `AdditionalBrowserArguments` policy. Full CI green. |
 | 2026-12-21 | claude (orchestrator) | Decision 0004 (bus frames and IPC handshake contracts). |
