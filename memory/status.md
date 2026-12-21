@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | claude (orchestrator) | Decision 0004 (bus frames and IPC handshake contracts). |
 | 2026-12-21 | claude (orchestrator) | Spec 005 (Claude Code hooks and the local IPC channel, C-41 to C-52). |
 | 2026-12-21 | claude (orchestrator) | Spec 004 (worktree management in the core, C-33 to C-40). |
 | 2026-12-21 | claude (orchestrator) | Spec 003 (event bus, UI channel, demo mode, C-23 to C-32). |
