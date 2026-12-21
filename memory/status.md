@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7): e2e fixed on `windows-latest`. The runner is elevated, so WebView2 158 ignored msedgedriver's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; CI now sets the HKLM `AdditionalBrowserArguments` policy. Full CI green. |
 | 2026-12-21 | claude (orchestrator) | End of day. Merged #9, #10, #11, #12 and #13 (issues #4, #5 and #6 closed). Open: PR #14 (#7, Windows CI, Claude) waiting for its first CI run and review. Next: review and merge #14, then T5 (#8, development guide; Antigravity, else the `docs` chain). Notes: OpenCode cannot `git push` (the orchestrator pushes its branches); the orchestrator may now merge after the reviewer's ok. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7): Windows CI workflow (C-11) and the AGENTS.md "Commands" section (C-12); stale root `Cargo.toml` comment removed. |
 | 2026-12-21 | opencode | Branch `opencode/e2e-smoke` (#6): `@colmena/e2e` WebdriverIO + `tauri-driver` + msedgedriver smoke test (`c10_smoke`, C-10) green locally; root `pnpm-workspace.yaml` `allowBuilds` exception granted by the orchestrator. |

@@ -75,6 +75,7 @@ pnpm --filter @colmena/e2e test:e2e
 ```
 
 - `cargo install tauri-driver --locked` is a one-time setup for the e2e test; the e2e script downloads the Edge WebDriver that matches the installed WebView2 (see `tests/e2e/README.md`).
+- Run the e2e test from a non-elevated shell. From an elevated one (as on GitHub runners), WebView2 Runtime 150 and later ignore the remote debugging switch that msedgedriver sends; CI sets the HKLM policy `SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` for `colmena-desktop.exe` instead.
 - `cargo build --workspace` builds every crate without the Tauri bundle step.
 - `pnpm --filter @colmena/desktop tauri dev` starts the app in development mode.
 - `cargo run -p colmena-contracts --example export_ts` regenerates the TypeScript contract types in `contracts/generated/ts/`; `cargo test --workspace` fails if they are out of date.
