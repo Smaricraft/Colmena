@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | claude (worker) | Branch `claude/worktrees` (#24): `colmena_core::worktrees::WorktreeManager` (create, list, remove) with safe git calls, path checks and a per-repo lock. C-33 to C-40 green locally; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (worker) | Branch `claude/contracts-v1` (#19): `Event` and `Message` v1 with `parse_event`/`parse_message`, generated TS and JSON Schema, fixtures, safe generator paths. C-14 to C-22 green locally; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (orchestrator) | Spec 004 (worktree management in the core, C-33 to C-40). |
 | 2026-12-21 | claude (orchestrator) | Spec 003 (event bus, UI channel, demo mode, C-23 to C-32). |

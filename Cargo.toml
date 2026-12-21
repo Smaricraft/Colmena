@@ -21,3 +21,7 @@ ts-rs = "12"
 uuid = { version = "1.29", default-features = false, features = ["std", "v7"] }
 schemars = "1.2"
 jsonschema = { version = "0.67", default-features = false }
+# Worktrees (spec 004): canonical paths without the `\\?\` prefix on
+# Windows, and temporary repositories in the core's tests.
+dunce = "1"
+tempfile = "3"

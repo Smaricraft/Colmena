@@ -5,6 +5,8 @@
 
 use colmena_contracts::AppInfo;
 
+pub mod worktrees;
+
 /// Product name shown in the window title and the UI.
 const APP_NAME: &str = "Colmena";
 
