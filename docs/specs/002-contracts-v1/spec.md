@@ -28,13 +28,23 @@ Every criterion needs a test whose name or doc comment contains its id. All code
   - `agent: AgentRef`;
   - `parent_agent: Option<String>` (set for subagents);
   - `source: EventSource` (`hook`, `acp`, `mcp`, `core` or `demo`);
+  - `kind: EventKind`, the vision's event "type": `session_started`, `session_ended`, `tool_started`, `tool_finished`, `permission_requested`, `permission_resolved`, `subagent_started`, `subagent_finished`, `message`, `error` or `note`;
+  - `tool: Option<String>`, the tool or command name the adapter saw, for example `Edit` or `Bash`;
   - `activity: Activity` (`editing`, `running`, `reading`, `planning`, `delegating`, `waiting_permission`, `failed` or `idle`);
   - `text: String`;
   - `task: Option<TaskId>`, `branch: Option<String>`, `worktree: Option<String>`;
   - `criteria: Vec<CriterionId>`;
   - `message: Option<MessageId>`.
 
-  `AgentRef` is `{ id: String, kind: AgentKind, name: String }`. `AgentKind` is `claude_code`, `cursor`, `grok_build`, `opencode`, `copilot`, `antigravity`, `gemini`, `codex` or `other`. JSON uses `snake_case` for field names and enum values.
+  `AgentRef` is `{ id: String, kind: AgentKind, name: String }`. `AgentKind` is `claude_code`, `cursor`, `grok_build`, `opencode`, `copilot`, `antigravity`, `gemini`, `codex` or `other`.
+
+  JSON uses `snake_case` for field names and enum values.
+
+  `Option` fields are omitted from JSON when `None`, using `skip_serializing_if` and `default`, and they are optional in TypeScript (`#[ts(optional)]`). `criteria` defaults to empty.
+
+  Enum evolution, from decision 0003:
+  - `Activity` and `MessageKind` are closed, so a new value is a major change.
+  - `AgentKind`, `EventSource` and `EventKind` deserialize unknown values to `other`, `unknown` and `unknown` with `#[serde(other)]`, so a new value is a minor change.
 
   Test `c14_event_round_trip`: a full and a minimal event serialize, then deserialize, unchanged.
 - **C-15:** `Message` has these fields:
@@ -51,13 +61,15 @@ Every criterion needs a test whose name or doc comment contains its id. All code
 ### Parsing and validation
 
 - **C-16:** `parse_event(&str)` and `parse_message(&str)` return the type or a typed error. Each rule has its own test, `c16_…`. They reject:
-  - `text` longer than 500 characters (`Message.text`: 4000);
-  - criterion ids that do not match `^C-\d{2,4}$`;
-  - empty agent ids, or ids longer than 200 characters;
-  - branch or worktree values with control characters, or longer than 255 characters;
-  - malformed UUIDs or timestamps.
+  - input larger than 64 KiB, before any parsing;
+  - `text` longer than 500 Unicode scalar values (`Message.text`: 4000), or with control characters other than `\n` and `\t`;
+  - more than 50 `criteria`, or a criterion id that is not `C-` followed by 2 to 4 ASCII digits (`[0-9]`, not `\d`);
+  - an agent id or `from`/`to` that is empty or longer than 200 characters;
+  - `branch`, `worktree` or `tool` with control characters, or longer than 255 characters;
+  - an id that is not a UUID with version 7;
+  - a `time` that is not exactly `YYYY-MM-DDTHH:MM:SS.mmmZ` (UTC, 3 fractional digits).
 - **C-17:** Versioning: `SCHEMA_VERSION` is `1`.
-  - A document with a different `v` is rejected with a "version" error.
+  - Parsing first reads only `v`. A document with a different `v`, even one that is otherwise invalid for v1, is rejected with a "version" error, not a generic parse error.
   - A document with an unknown extra field is accepted, and the field is ignored. This is the forward compatibility of decision 0003.
   - Deeply nested or truncated JSON returns an error and never panics.
 
@@ -65,9 +77,9 @@ Every criterion needs a test whose name or doc comment contains its id. All code
 
 ### Generation
 
-- **C-18:** TypeScript for every exported type (`AppInfo`, `Event`, `Message` and their nested types) is generated into `contracts/generated/ts/`. `c18_generated_ts_is_up_to_date` replaces `c04_generated_ts_is_up_to_date`, which stays as an alias or keeps its name; the PR says which. It also fails if a `.ts` file in that folder is not produced by `render()`.
-- **C-19:** JSON Schema for `Event` and `Message` is generated with `schemars` into `contracts/schema/event.schema.json` and `contracts/schema/message.schema.json`, through the same export example. `c19_generated_schema_is_up_to_date` checks drift and orphan files. `c19_fixtures_match_schema` validates every fixture against the schema, using a JSON Schema validator as a dev-dependency.
-- **C-20:** The export refuses any output path that is absolute or contains `..`, both in `render()` and in the export example. Unit test `c20_rejects_unsafe_paths`.
+- **C-18:** TypeScript for every exported type (`AppInfo`, `Event`, `Message` and their nested types) is generated into `contracts/generated/ts/`. The existing test `c04_generated_ts_is_up_to_date` keeps its name, for traceability to spec 001, and now covers every type. A new test, `c18_no_orphan_ts_files`, fails if a `.ts` file in that folder is not produced by `render()`.
+- **C-19:** JSON Schema for `Event` and `Message` is generated with `schemars` into `contracts/schema/event.schema.json` and `contracts/schema/message.schema.json`, through the same export example. The schema carries the same length, pattern and count limits as C-16, as far as JSON Schema can express them, through `schemars` attributes. `c19_generated_schema_is_up_to_date` checks drift and orphan files. `c19_fixtures_match_schema` validates every fixture against the schema, using the `jsonschema` crate as a dev-dependency with `default-features = false`, so it does not fetch remote references.
+- **C-20:** The code that writes generated files (the export example, through one shared function in the crate) refuses any relative path that has a `Component::Prefix`, `RootDir` or `ParentDir`. That covers absolute paths, Windows drive and UNC paths, and `..`. Unit test `c20_rejects_unsafe_paths`, with one case for each.
 
 ### Fixtures and docs
 
