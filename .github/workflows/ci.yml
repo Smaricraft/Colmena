@@ -80,3 +80,17 @@ jobs:
 
       - name: "10. pnpm --filter @colmena/e2e test:e2e"
         run: pnpm --filter @colmena/e2e test:e2e
+
+      - name: e2e diagnostics
+        if: failure()
+        env:
+          E2E_LOG_DIR: ${{ runner.temp }}/e2e-logs
+        run: ./.github/scripts/e2e-diagnostics.ps1
+
+      - name: Upload e2e logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: ${{ runner.temp }}/e2e-logs
+          if-no-files-found: ignore
