@@ -78,6 +78,17 @@ jobs:
       - name: "9. e2e setup: tauri-driver"
         run: cargo install tauri-driver --locked
 
+      # GitHub runners are elevated, and since WebView2 Runtime 150 an elevated host ignores
+      # WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, the only channel msedgedriver uses to turn on
+      # remote debugging. The HKLM policy is still honoured, so set it for the test executable.
+      # See https://github.com/MicrosoftEdge/WebView2Feedback/issues/5640.
+      - name: "9b. e2e setup: WebView2 remote debugging policy"
+        run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name 'colmena-desktop.exe' -Value '--remote-debugging-port=0 --enable-automation' -PropertyType String -Force | Out-Null
+          Get-ItemProperty -Path $key
+
       - name: "10. pnpm --filter @colmena/e2e test:e2e"
         run: pnpm --filter @colmena/e2e test:e2e
 
