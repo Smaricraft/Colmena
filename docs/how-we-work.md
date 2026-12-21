@@ -17,7 +17,7 @@ There is a twist: **Colmena is itself being built by a team of AI agents**, coor
 | Role | Who | What they do |
 | --- | --- | --- |
 | Product owner | David (human) | Decides what to build, approves the plan, gives permissions, and does what only a human can do: install software and sign in to accounts. |
-| Orchestrator | Claude Code | Plans the work, writes the specifications, splits the work into tasks, hands each task to an agent, checks results and merges finished work. It writes no product code itself. |
+| Orchestrator | Claude Code | Plans the work, writes the specifications, splits the work into tasks, hands each task to an agent, checks results and merges finished work. David has given it standing permission to merge, but only after the reviewer's ok; David can merge too. It writes no product code itself. |
 | Workers | Claude, Cursor, OpenCode, Grok Build, Antigravity, Copilot | Each one takes one task, writes the code, docs or tests for it, and opens a pull request. |
 | Reviewer | A Claude subagent | Reads every pull request, runs the checks, and answers "ok" or "needs changes". Nothing is merged without its ok. |
 | Security reviewer | Grok Bot (overnight) | Gives a second, security-focused review to anything that touches the most sensitive code (`core/` and `contracts/`). |
@@ -34,22 +34,22 @@ Every piece of work follows the same path.
 ```
  Idea ─► PRD ─► Spec with criteria ─► Tasks + issues ─► Worker on its own branch
                                                               │
-     Merge ◄─ Security review (core) ◄─ Reviewer ◄─ Pull request + tests + CI
+     Merge ◄─ Security review (core/, contracts/) ◄─ Reviewer ◄─ Pull request + tests + CI
 ```
 
 ### Step 1: the PRD (what and for whom)
 
-The PRD in `docs/prd/` lists the features of version 1, the kinds of users, and the user stories ("As a developer, I want … so that …"). David approves it.
+The product requirements document (PRD) in `docs/prd/` lists the features of version 1, the kinds of users, and the user stories ("As a developer, I want … so that …"). David approves it.
 
 ### Step 2: a specification per feature
 
 Each feature gets a folder in `docs/specs/` with three files, following the **Spec Kit** format:
 
-- `spec.md`: what the feature must do, written as **acceptance criteria** with ids like `C-24`. Each criterion is precise enough to test. For example: "A slow subscriber never slows the publisher. When its queue overflows, it gets one `Lagged` notice."
+- `spec.md`: what the feature must do, written as **acceptance criteria** with ids like `C-26`. Each criterion is precise enough to test. For example: "A slow subscriber never slows the publisher. When its queue overflows, it gets one `Lagged` notice."
 - `plan.md`: how to build it: files, libraries and technical choices.
 - `tasks.md`: the feature split into tasks, each with an agent, a branch, a folder and its criteria.
 
-Before any code is written, the reviewer reads the spec. In practice this catches most problems early. The worktree spec, for instance, went through two review rounds that added rules against path tricks and command injection.
+Before any code is written, the reviewer reads the spec. In practice this catches most problems early. The worktree spec, for instance, went through a review round that added rules against path tricks and command injection, and the contracts and event bus specs each went through two.
 
 ### Step 3: tasks become GitHub issues
 
@@ -82,12 +82,14 @@ With that, any agent can pick the task up with no earlier context.
 
 1. The reviewer subagent reads the PR, re-runs the checks, and answers "ok" or "needs changes" with concrete fixes.
 2. If changes are needed, the orchestrator sends them back to the **same worker**, which fixes them on the same branch.
-3. PRs that touch the core or the contracts also wait for Grok Bot's security review.
-4. Only then does the orchestrator merge, with the exact commit the reviewer approved "pinned". If anyone pushed something after the review, the merge fails instead of letting unreviewed code in.
+3. PRs that touch `core/` or `contracts/` also wait for Grok Bot's security review.
+4. Only then does the orchestrator (or David) merge, with the exact commit the reviewer approved "pinned". If anyone pushed something after the review, the merge fails instead of letting unreviewed code in.
 
 ### Step 8: the board
 
-The Orca workspace board has columns: *todo*, *in progress*, *in review* and *completed*. Every task has a card, and the orchestrator moves it as the work advances, so the whole process is visible at a glance. This is also the experience Colmena itself aims to give its users.
+The team runs its agents with **Orca**, an existing tool for managing AI agents in git worktrees. Orca has a workspace board with the columns *todo*, *in progress*, *in review* and *completed*. Every task has a card there, and the orchestrator moves it as the work advances, so David can see the whole process at a glance.
+
+Orca is powerful but hard to use, and a simpler, more visual board is one of the things Colmena itself wants to offer (see `docs/vision.md`).
 
 ## 4. Rules that keep it safe
 
@@ -113,11 +115,11 @@ A new agent reads these files and the specs, and can work with no other context.
 This example shows the method working on a real problem.
 
 1. **The task.** Write a GitHub Actions workflow for Windows that runs every check, including the end-to-end test (spec 001, criteria C-11 and C-12).
-2. **The problem.** The end-to-end test passed on David's computer, but failed in CI with `DevToolsActivePort file doesn't exist`.
+2. **The problem.** The end-to-end test passed on David's computer, but failed in CI with `DevToolsActivePort file doesn't exist`. That message means the test driver could not connect to the app's built-in browser (WebView2).
 3. **The diagnosis.** The orchestrator sent the problem back to the same worker, with a list of things to check: driver versions, user folders, sessions and the official examples. The worker added a diagnostics script that saves logs when the test fails.
 4. **The cause.** The CI machine runs as administrator. Since a recent WebView2 version, an app running as administrator ignores the environment variable that the test driver uses to connect.
 5. **The fix.** Set the same option through a Windows policy scoped to the Colmena executable only. The workflow changed; the tests and the app did not.
-6. **The review.** The reviewer checked the workflow's security: read-only permissions, no secrets, no injection from PR titles, and a policy limited to one program. It suggested small hardening steps, which went into a follow-up task.
+6. **The review.** The reviewer checked the workflow's security: read-only permissions, no secrets, no injection from PR titles, and a policy limited to one program. It suggested small hardening steps: pinning third-party actions to exact versions, keeping logs for 7 days, and not cancelling runs on `master`. Those went into a follow-up task, PR #32.
 7. **The merge.** With CI green, the PR was merged.
 
 ## 7. What exists so far
@@ -140,11 +142,18 @@ This example shows the method working on a real problem.
 - **Small tasks with clear borders work best.** One folder, a few criteria and one branch make the work easy to give out, to review and to hand over to another agent.
 - **Always review, even AI work.** The reviewer regularly finds real issues: wrong values, security gaps and claims that do not match the code.
 - **Stack only a little.** A task can build on another unmerged task, but never more than two deep. Otherwise one late review blocks everything behind it.
-- **Some steps need a human.** Installing software, signing in to accounts and repository security settings still need David.
+- **Some steps need a human.** Installing software, signing in to accounts and changing GitHub settings, such as the Dependabot security alerts, still need David.
 
 ## Glossary
 
 - **Agent:** an AI program that can read and write code by itself, such as Claude Code or Cursor.
+- **Orchestrator:** the agent that plans and hands out the work, instead of doing it.
+- **Subagent:** a helper that an agent starts for one job, such as the reviewer.
+- **PRD (product requirements document):** the list of what the product must do, and for whom.
+- **Spec Kit:** a common format for feature specifications: `spec.md`, `plan.md` and `tasks.md`.
+- **Lint:** an automatic check of code style and of common mistakes.
+- **MCP (Model Context Protocol):** a standard way to give an AI agent extra tools. Colmena will use it so that agents can send each other orders through Colmena.
+- **WebView2:** the browser engine, built into Windows, that draws the app's window.
 - **Branch:** a separate line of work in git, which does not affect the main version until it is merged.
 - **Worktree:** a second working copy of the same repository, so two agents can work on different branches at the same time.
 - **Pull request (PR):** a request to merge a branch into `master`, with its description, checks and reviews.
