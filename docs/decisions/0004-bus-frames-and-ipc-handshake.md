@@ -21,17 +21,21 @@
 
   A subscriber first gets its snapshot as `item` frames, then one `snapshot_end`, then live items. `lagged` comes right before the next item after its queue overflowed.
 - **Encoding:** both use serde's adjacent tagging (`tag = "type"`, `content = "data"`, `snake_case`).
-  - Every variant has the same two keys, so TypeScript gets a clean discriminated union.
+  - Every variant has a `type` tag, and a variant with a payload carries it under `data`. TypeScript gets a union discriminated by `type`.
   - The payload is never mixed with the tag, so a future field in `Event` can never collide with `type`.
-- **Version:** these wrappers carry no `v`. The `Event` or `Message` inside carries it, and `validate_event` and `validate_message` check it on built values too, so a bus item can never hold a different major version.
+- **Version:** these wrappers carry no `v`. The `Event` or `Message` inside carries it.
+  - `validate_event` and `validate_message` check it on built values too.
+  - Deserializing a `BusItem` does not validate. `EventBus::publish` always validates (spec 003, C-24), so a published item always has the supported major version.
 - **IPC handshake (spec 005, C-41):**
   - `IpcHello { v, client, client_version }`. `client` is `hook`, `mcp` or `unknown`, and `unknown` is the `#[serde(other)]` fallback.
   - `IpcWelcome { v, ok, reason? }`.
-  - The hello is parsed version-first, like C-17, so a client of another major version gets a clear `ok: false` and not a parse error.
+  - The hello is parsed version-first, like C-17. A client of another major version gets a clear `ok: false` and not a parse error, and then the server closes the connection (decision 0001).
 - **Evolution:**
-  - a new `BusFrame` or `BusItem` variant is a major change, because consumers switch on `type`;
-  - a new field inside `lagged` or the IPC types is a minor change;
-  - a new `IpcClient` value is a minor change, thanks to the fallback.
+  - A new `BusFrame` or `BusItem` variant is a breaking change, because consumers switch on `type`.
+    - The wrappers have no version to bump, so this is a lockstep change of the core and the UI, which ship together. It needs a new decision record.
+    - Any IPC client that relays frames must also be updated.
+  - A new optional field inside `lagged`, `IpcHello` or `IpcWelcome` is a minor change, because unknown fields are ignored (decision 0003, no `deny_unknown_fields`).
+  - A new `IpcClient` value is a minor change, thanks to the fallback.
 
 ## Rejected alternatives
 
