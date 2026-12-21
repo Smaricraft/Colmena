@@ -50,11 +50,11 @@ function Test-Session([string]$name, [string[]]$extraArgs, [hashtable]$envVars) 
   $body = @{ capabilities = @{ alwaysMatch = @{ browserName = 'webview2'; 'ms:edgeOptions' = $opts } } } | ConvertTo-Json -Depth 6
   try {
     $r = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:9515/session' -Body $body -ContentType 'application/json' -TimeoutSec 90
-    Write-Host "RESULT $name: session created"
+    Write-Host "RESULT ${name}: session created"
     $t = Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:9515/session/$($r.value.sessionId)/title" -TimeoutSec 30
-    Write-Host "RESULT $name: title=$($t.value)"
+    Write-Host "RESULT ${name}: title=$($t.value)"
     Invoke-RestMethod -Method Delete -Uri "http://127.0.0.1:9515/session/$($r.value.sessionId)" -TimeoutSec 30 | Out-Null
-  } catch { Write-Host "RESULT $name: session failed: $($_.Exception.Message)" }
+  } catch { Write-Host "RESULT ${name}: session failed: $($_.Exception.Message)" }
   Write-Host 'DevToolsActivePort files:'
   Get-ChildItem -Path "$env:LOCALAPPDATA\com.smaricraft.colmena", (Split-Path $app), $env:TEMP -Recurse -Depth 3 -Filter DevToolsActivePort -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) [$($_.LastWriteTime)]" } | Write-Host
   Stop-Process -Id $d.Id -Force -ErrorAction SilentlyContinue
