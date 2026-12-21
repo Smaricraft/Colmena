@@ -5,6 +5,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | Date and time | Who | What |
 | --- | --- | --- |
 | 2026-12-21 | claude (worker) | Branch `claude/contracts-v1` (#19): `Event` and `Message` v1 with `parse_event`/`parse_message`, generated TS and JSON Schema, fixtures, safe generator paths. C-14 to C-22 green locally; waiting for the reviewer and Grok Bot. |
+| 2026-12-21 | claude (orchestrator) | Spec 003 (event bus, UI channel, demo mode, C-23 to C-32). |
 | 2026-12-21 | claude (orchestrator) | Spec 002 (contracts v1, C-14 to C-22) and decision 0003 (event and message format v1). |
 | 2026-12-21 | claude (orchestrator) | `agents/team.yaml`: OpenCode cannot push; the orchestrator pushes its branches. |
 | 2026-12-21 | claude (orchestrator) | End of day. Merged #9, #10, #11, #12 and #13 (issues #4, #5 and #6 closed). Open: PR #14 (#7, Windows CI, Claude) waiting for its first CI run and review. Next: review and merge #14, then T5 (#8, development guide; Antigravity, else the `docs` chain). Notes: OpenCode cannot `git push` (the orchestrator pushes its branches); the orchestrator may now merge after the reviewer's ok. |
