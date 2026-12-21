@@ -2,7 +2,7 @@
 
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T1. Worktree manager in the core | Claude (`critical_code`) | `claude/worktrees` | `core/`, root `Cargo.toml` and `Cargo.lock` for dependencies | C-33 to C-40 | Feature 002 merged |
+| T1. Worktree manager in the core | Claude (`critical_code`) | `claude/worktrees` | `core/` (and `Cargo.lock` for its dependencies) | C-33 to C-40 | Feature 002 merged |
 
 ## Notes
 
