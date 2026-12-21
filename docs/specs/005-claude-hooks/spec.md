@@ -43,7 +43,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - **Overrides:** the `COLMENA_PIPE` environment variable and the `name` argument both override the default. They must be a valid `PipeName`; an invalid value gives `InvalidPipeName`.
   - **Pipe security:**
     - the first instance is created with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so a second server on the same name gets `AlreadyRunning`. Later instances are created without it;
-    - every instance uses `PIPE_REJECT_REMOTE_CLIENTS`, `max_instances` 64, and a DACL that grants access only to the current user's SID.
+    - every instance uses `PIPE_REJECT_REMOTE_CLIENTS`, `max_instances` 65 (64 connections plus the listening instance), and a DACL that grants access only to the current user's SID.
   - **Stopping:** `stop()`, or dropping the server, closes every instance. A new server can then start on the same name.
   - **Other systems:** non-Windows builds compile, and `start` returns `Unsupported`.
   - Tests:
@@ -61,7 +61,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - **No blocking:** each call checks the deadline. Blocking writes happen on a helper thread, so a server that never reads cannot hold the caller past the deadline.
   - **Safety comments:** every `unsafe` block has a `// SAFETY:` comment, and the crate denies `clippy::undocumented_unsafe_blocks`.
   - Tests:
-    - `c43_client_rejects_other_user_server`, which uses a test hook that fakes a different server SID;
+    - `c43_client_rejects_other_user_server`, which uses a hook that fakes a different server SID. The hook is compiled only under `cfg(test)` or a non-default `test-hooks` feature, and is never in the shipped binary;
     - `c43_client_respects_deadline`, against a server that accepts but never reads;
     - `c43_client_sends_to_real_server`.
 
@@ -76,7 +76,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - **Limits:**
     - each complete line has a 5-second deadline, counted from the end of the previous line, so a client that trickles bytes slowly is still closed;
     - each connection may send at most 1,000 events;
-    - at most 64 connections may be open at once, and the 65th is refused at once.
+    - at most 64 connections may be open at once. A 65th client gets `ERROR_PIPE_BUSY`; it fails or waits until its own deadline.
   - Tests:
     - `c44_handshake_then_event_reaches_bus`;
     - `c44_pipelined_and_closed_before_welcome`;
@@ -86,7 +86,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `c44_invalid_line_keeps_connection`;
     - `c44_oversized_line_closes`;
     - `c44_slow_trickle_closed`;
-    - `c44_connection_cap`.
+    - `c44_connection_cap`: with 64 open connections, an extra client fails or waits until its deadline, and gets in once a slot frees.
 
 - **C-45: Load and robustness.**
   - **Load test** `c45_hook_burst`: release mode and `#[ignore]`, like C-27. 500 connections are opened over 5 seconds, each sending a hello and one event through `colmena-ipc-client`.
@@ -152,7 +152,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - The path is shown relative to `cwd` only if it is lexically inside `cwd`. Both paths are normalised first: `/` and `\` are treated alike, `.` and `..` are resolved, and the comparison is case-insensitive on Windows. A UNC path or a drive letter different from `cwd`'s is outside.
     - A path outside `cwd` shows only its file name.
   - **`Bash`:**
-    - From `tool_input.command`, take the first whitespace-separated token. Strip its directory and a trailing `.exe`.
+    - From `tool_input.command`, take the first whitespace-separated token. If it contains a quote character (`"` or `'`), the text is just `Bash`. Otherwise strip its directory and a trailing `.exe`.
     - Keep it only if what remains matches `^[A-Za-z0-9._-]{1,64}$` and contains no `=`. The text is then `Bash: <program>`.
     - Otherwise the text is just `Bash`. This covers `FOO=x cmd`, quoted paths, `$(…)` and `cd x && …`.
     - Arguments are never included.
@@ -166,7 +166,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - Test `c47_no_secrets_in_text`: the serialized event never contains `SECRET123` for any of these fixtures:
     - `--token=SECRET123` as an argument;
     - `TOKEN=SECRET123 cargo build`;
-    - `"C:\Program Files\SECRET123\x.exe" --k`;
+    - `"C:\Program Files\SECRET123\x.exe" --k` and `"C:\SECRET123 x\x.exe"`;
     - `cd SECRET123 && ls`;
     - a prompt with `SECRET123`;
     - an edit whose content has `SECRET123`;
@@ -202,7 +202,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - Test `c50_print_settings_is_valid`:
     - the output parses as JSON;
     - it has the shape above and every expected event, with and without `--events`;
-    - with a binary path that contains a space, the command runs through `cmd /c` and exits 0.
+    - with a binary path that contains a space, the command runs through `cmd /c` and through Git Bash's `bash -c`, and exits 0 in both.
   - Writing the settings file automatically is out of scope (feature 007).
 
 ### Desktop app (T3)
