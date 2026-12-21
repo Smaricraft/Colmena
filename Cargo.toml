@@ -21,3 +21,5 @@ ts-rs = "12"
 uuid = { version = "1.29", default-features = false, features = ["std", "v7"] }
 schemars = "1.2"
 jsonschema = { version = "0.67", default-features = false }
+# Event bus and demo mode (spec 003). Features are chosen per crate.
+tokio = { version = "1.55", default-features = false }

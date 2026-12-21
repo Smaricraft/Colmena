@@ -1,0 +1,538 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BusFrame",
+  "description": "One frame a bus subscriber receives.\n\nA subscriber first gets its history snapshot as `Item` frames, then one\n`SnapshotEnd`, then the live items. `Lagged` comes right before the next\nitem when the subscriber's queue overflowed.",
+  "oneOf": [
+    {
+      "description": "One published item.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/BusItem"
+        },
+        "type": {
+          "type": "string",
+          "const": "item"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "The subscriber was too slow: its `missed` oldest unread items were\ndropped. The next frame is the oldest item still queued.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "missed": {
+              "description": "How many items were dropped. A JSON number; it stays well below\n2^53 in any real session.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "missed"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "const": "lagged"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "The history snapshot is complete; every later item is live.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "snapshot_end"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  ],
+  "$defs": {
+    "Activity": {
+      "description": "What an agent is doing. Closed: a new value is a major change, because\neach one maps to a posture in the 3D world (decision 0003).",
+      "oneOf": [
+        {
+          "description": "Typing.",
+          "type": "string",
+          "const": "editing"
+        },
+        {
+          "description": "Typing.",
+          "type": "string",
+          "const": "running"
+        },
+        {
+          "description": "Magnifier.",
+          "type": "string",
+          "const": "reading"
+        },
+        {
+          "description": "Whiteboard.",
+          "type": "string",
+          "const": "planning"
+        },
+        {
+          "description": "Envelope.",
+          "type": "string",
+          "const": "delegating"
+        },
+        {
+          "description": "Yellow question mark.",
+          "type": "string",
+          "const": "waiting_permission"
+        },
+        {
+          "description": "Red cross.",
+          "type": "string",
+          "const": "failed"
+        },
+        {
+          "description": "Kitchen or sofa.",
+          "type": "string",
+          "const": "idle"
+        }
+      ]
+    },
+    "AgentKind": {
+      "description": "Which tool an agent is. Open: unknown values read as `other`.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "claude_code",
+            "cursor",
+            "grok_build",
+            "opencode",
+            "copilot",
+            "antigravity",
+            "gemini",
+            "codex"
+          ]
+        },
+        {
+          "description": "Any other tool, including values added in a later minor version.",
+          "type": "string",
+          "const": "other"
+        }
+      ]
+    },
+    "AgentRef": {
+      "description": "An agent, as named in events and messages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable id of the agent in this Colmena session.",
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "kind": {
+          "description": "Which tool the agent is.",
+          "$ref": "#/$defs/AgentKind"
+        },
+        "name": {
+          "description": "Name shown in the UI.",
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ]
+    },
+    "BusItem": {
+      "title": "BusItem",
+      "description": "One item that can be published on the bus.\n\nDeserializing a `BusItem` does not check the limits of decision 0003. Call\n[`BusItem::validate`] (the core's `EventBus::publish` always does).",
+      "oneOf": [
+        {
+          "description": "What an agent is doing.",
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/Event"
+            },
+            "type": {
+              "type": "string",
+              "const": "event"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "description": "A message between two agents.",
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/Message"
+            },
+            "type": {
+              "type": "string",
+              "const": "message"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    },
+    "CriterionId": {
+      "description": "Id of an acceptance criterion: `C-` and 2 to 4 ASCII digits, for example `C-14`.",
+      "type": "string",
+      "pattern": "^C-[0-9]{2,4}$"
+    },
+    "Event": {
+      "title": "Event",
+      "description": "What an agent is doing, as one wire document. Read it with\n`parse_event`, which checks every limit.",
+      "type": "object",
+      "properties": {
+        "activity": {
+          "description": "What the agent is doing now; the 3D world maps it to a posture.",
+          "$ref": "#/$defs/Activity"
+        },
+        "agent": {
+          "description": "The agent that did it.",
+          "$ref": "#/$defs/AgentRef"
+        },
+        "branch": {
+          "description": "Git branch the agent is working on.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "criteria": {
+          "description": "Acceptance criteria the event touches. Empty when absent.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CriterionId"
+          },
+          "maxItems": 50
+        },
+        "id": {
+          "description": "Unique id of this event, a UUID v7.",
+          "$ref": "#/$defs/EventId"
+        },
+        "kind": {
+          "description": "The vision's event \"type\".",
+          "$ref": "#/$defs/EventKind"
+        },
+        "message": {
+          "description": "Message this event is about, for `message` events.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_agent": {
+          "description": "Id of the parent agent, set only for subagents.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "source": {
+          "description": "Which adapter produced the event.",
+          "$ref": "#/$defs/EventSource"
+        },
+        "task": {
+          "description": "Task the agent is working on.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "description": "Short human summary, the floating card's \"last action\". Never file contents.",
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F]*$"
+        },
+        "time": {
+          "description": "When it happened, in UTC.",
+          "$ref": "#/$defs/Timestamp"
+        },
+        "tool": {
+          "description": "Tool or command name the adapter saw, for example `Edit` or `Bash`.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "v": {
+          "description": "Major version of the format, always `1` (`SCHEMA_VERSION`).",
+          "type": "integer",
+          "format": "uint32",
+          "maximum": 1,
+          "minimum": 1
+        },
+        "worktree": {
+          "description": "Git worktree the agent is working in.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "time",
+        "agent",
+        "source",
+        "kind",
+        "activity",
+        "text"
+      ]
+    },
+    "EventId": {
+      "description": "Id of an `Event`: a lowercase, hyphenated UUID v7.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "EventKind": {
+      "description": "The vision's event \"type\". Open: unknown values read as `unknown`.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "session_started",
+            "session_ended",
+            "tool_started",
+            "tool_finished",
+            "permission_requested",
+            "permission_resolved",
+            "subagent_started",
+            "subagent_finished",
+            "error",
+            "note"
+          ]
+        },
+        {
+          "description": "A message was sent or received; see `Event.message`.",
+          "type": "string",
+          "const": "message"
+        },
+        {
+          "description": "Any other kind, including values added in a later minor version.",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
+    "EventSource": {
+      "description": "Which adapter produced an event. Open: unknown values read as `unknown`.",
+      "oneOf": [
+        {
+          "description": "A Claude Code hook (`colmena-hook`).",
+          "type": "string",
+          "const": "hook"
+        },
+        {
+          "description": "An ACP adapter.",
+          "type": "string",
+          "const": "acp"
+        },
+        {
+          "description": "The MCP switchboard (`colmena-mcp`).",
+          "type": "string",
+          "const": "mcp"
+        },
+        {
+          "description": "The core itself.",
+          "type": "string",
+          "const": "core"
+        },
+        {
+          "description": "The demo mode.",
+          "type": "string",
+          "const": "demo"
+        },
+        {
+          "description": "Any other source, including values added in a later minor version.",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A message between two agents, as one wire document. Read it with\n`parse_message`, which checks every limit.",
+      "type": "object",
+      "properties": {
+        "branch": {
+          "description": "Git branch the message is about.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "criteria": {
+          "description": "Acceptance criteria the message affects. Empty when absent.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CriterionId"
+          },
+          "maxItems": 50
+        },
+        "from": {
+          "description": "Id of the sending agent.",
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "id": {
+          "description": "Unique id of this message, a UUID v7.",
+          "$ref": "#/$defs/MessageId"
+        },
+        "kind": {
+          "description": "What kind of message it is.",
+          "$ref": "#/$defs/MessageKind"
+        },
+        "reply_to": {
+          "description": "The message this one answers, for example the order a delivery completes.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MessageId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "task": {
+          "description": "Task the message is about.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "description": "The message itself.",
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F]*$"
+        },
+        "time": {
+          "description": "When it was sent, in UTC.",
+          "$ref": "#/$defs/Timestamp"
+        },
+        "to": {
+          "description": "Id of the receiving agent.",
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "v": {
+          "description": "Major version of the format, always `1` (`SCHEMA_VERSION`).",
+          "type": "integer",
+          "format": "uint32",
+          "maximum": 1,
+          "minimum": 1
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "time",
+        "from",
+        "to",
+        "kind",
+        "text"
+      ]
+    },
+    "MessageId": {
+      "description": "Id of a `Message`: a lowercase, hyphenated UUID v7.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "MessageKind": {
+      "description": "What kind of message it is. Closed: a new value is a major change.",
+      "oneOf": [
+        {
+          "description": "Work for the receiver to do.",
+          "type": "string",
+          "const": "order"
+        },
+        {
+          "description": "A question the receiver should answer.",
+          "type": "string",
+          "const": "question"
+        },
+        {
+          "description": "The result of an order.",
+          "type": "string",
+          "const": "delivery"
+        },
+        {
+          "description": "Information that needs no answer.",
+          "type": "string",
+          "const": "notice"
+        }
+      ]
+    },
+    "TaskId": {
+      "description": "Id of a task, for example `002-T1` or a GitHub issue number. 1 to 200\ncharacters, no control characters.",
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+    },
+    "Timestamp": {
+      "description": "A UTC time, always `YYYY-MM-DDTHH:MM:SS.mmmZ`, so timestamps sort as text.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}Z$"
+    }
+  }
+}

@@ -194,7 +194,12 @@ fn sanitize(s: &str) -> String {
     out
 }
 
-fn validate_event(e: &Event) -> Result<(), ContractError> {
+/// Checks every rule of spec 002, C-16, on an event that is already built,
+/// for example by an adapter or the demo mode. [`parse_event`] calls it too,
+/// so both accept and reject exactly the same events. It also checks that `v`
+/// is [`SCHEMA_VERSION`], but not the size limit, which applies to JSON text.
+pub fn validate_event(e: &Event) -> Result<(), ContractError> {
+    version(e.v)?;
     field("id", uuid_v7(e.id.as_str()))?;
     field("time", timestamp(e.time.as_str()))?;
     field("agent.id", id_string(&e.agent.id, MAX_AGENT_ID))?;
@@ -222,7 +227,11 @@ fn validate_event(e: &Event) -> Result<(), ContractError> {
     Ok(())
 }
 
-fn validate_message(m: &Message) -> Result<(), ContractError> {
+/// Checks every rule of spec 002, C-16, on a message that is already built.
+/// [`parse_message`] calls it too. Like [`validate_event`], it checks `v` but
+/// not the size limit.
+pub fn validate_message(m: &Message) -> Result<(), ContractError> {
+    version(m.v)?;
     field("id", uuid_v7(m.id.as_str()))?;
     field("time", timestamp(m.time.as_str()))?;
     field("from", id_string(&m.from, MAX_AGENT_ID))?;
@@ -239,6 +248,17 @@ fn validate_message(m: &Message) -> Result<(), ContractError> {
         field("reply_to", uuid_v7(r.as_str()))?;
     }
     Ok(())
+}
+
+fn version(v: u32) -> Result<(), ContractError> {
+    if v == SCHEMA_VERSION {
+        Ok(())
+    } else {
+        Err(ContractError::Version {
+            found: Some(v.to_string()),
+            expected: SCHEMA_VERSION,
+        })
+    }
 }
 
 fn field(name: &str, result: Result<(), Rule>) -> Result<(), ContractError> {

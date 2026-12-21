@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | claude (worker) | Branch `claude/event-bus` (#25, stacked on #22): `BusItem`, `BusFrame` and `validate_*` in contracts; `colmena_core::bus::EventBus` (tokio broadcast, snapshot under the publish lock) and `colmena_core::demo::DemoAgents`. C-23 to C-28 green locally, C-27 p95 about 0.1 ms in release; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (worker) | Branch `claude/contracts-v1` (#19): `Event` and `Message` v1 with `parse_event`/`parse_message`, generated TS and JSON Schema, fixtures, safe generator paths. C-14 to C-22 green locally; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (orchestrator) | Spec 003 (event bus, UI channel, demo mode, C-23 to C-32). |
 | 2026-12-21 | claude (orchestrator) | Spec 002 (contracts v1, C-14 to C-22) and decision 0003 (event and message format v1). |

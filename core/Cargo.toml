@@ -9,3 +9,9 @@ publish = false
 
 [dependencies]
 colmena-contracts = { workspace = true }
+# `sync`: the broadcast channel of the event bus. `rt` and `time`: the demo
+# agents' task, spawned on a runtime the caller owns (spec 003).
+tokio = { workspace = true, features = ["sync", "rt", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["sync", "rt", "rt-multi-thread", "time", "macros"] }
