@@ -5,6 +5,8 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | Date and time | Who | What |
 | --- | --- | --- |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-hardening` (#31): actions pinned to SHAs, 7-day e2e log retention, PR-only cancel-in-progress, release C-27 perf step. |
+| 2026-12-21 | claude (orchestrator) | README links the development guide; Antigravity nearly out of tokens, docs go to OpenCode. |
+| 2026-12-21 | antigravity | Branch `antigravity/dev-guide` (#8): Windows development guide in `docs/development.md` (C-13); checked prerequisites, `pnpm install --frozen-lockfile`, frontend build, `cargo fmt`, `cargo clippy`, `cargo test --workspace`, `pnpm lint`, and `pnpm test`. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7, PR #14): Windows CI workflow (C-11), the AGENTS.md "Commands" section (C-12) and stale root `Cargo.toml` comment removed. e2e fixed on `windows-latest`: the runner is elevated, so WebView2 158 ignored msedgedriver's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; CI now sets the HKLM `AdditionalBrowserArguments` policy. Full CI green. |
 | 2026-12-21 | claude (orchestrator) | Decision 0004 (bus frames and IPC handshake contracts). |
 | 2026-12-21 | claude (orchestrator) | Spec 005 (Claude Code hooks and the local IPC channel, C-41 to C-52). |
