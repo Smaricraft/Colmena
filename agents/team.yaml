@@ -30,7 +30,7 @@ agents:
     pool: opencode
     orca_command: opencode
     strong_at: [documentation, simple tasks]
-    note: "Slow: avoid for urgent tasks"
+    note: "Slow: avoid for urgent tasks. Its permission config denies git push (kept on purpose, David 2026-12-21): it commits and the orchestrator pushes its opencode/* branches after checking them."
     subagents: [developer, tester, docs-writer]   # in .opencode/agents/
   copilot:
     pool: copilot
