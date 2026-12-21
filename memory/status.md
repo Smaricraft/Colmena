@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows `c10_smoke` still needs CI verification. |
 | 2026-12-21 | claude (orchestrator) | End of day. Merged #9, #10, #11, #12 and #13 (issues #4, #5 and #6 closed). Open: PR #14 (#7, Windows CI, Claude) waiting for its first CI run and review. Next: review and merge #14, then T5 (#8, development guide; Antigravity, else the `docs` chain). Notes: OpenCode cannot `git push` (the orchestrator pushes its branches); the orchestrator may now merge after the reviewer's ok. |
 | 2026-12-21 | opencode | Branch `opencode/e2e-smoke` (#6): `@colmena/e2e` WebdriverIO + `tauri-driver` + msedgedriver smoke test (`c10_smoke`, C-10) green locally; root `pnpm-workspace.yaml` `allowBuilds` exception granted by the orchestrator. |
 | 2026-12-20 | cursor | Branch `cursor/tauri-desktop-app` (#5): `@colmena/desktop` Tauri 2 shell with `app_info`, minimal capabilities, C-06 to C-09 green locally. |
