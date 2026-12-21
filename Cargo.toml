@@ -1,8 +1,5 @@
 [workspace]
 resolver = "2"
-# Cargo fails when a member glob matches nothing, so "apps/*/src-tauri" cannot
-# be listed before the first Tauri crate exists. Task T2 (#5) adds
-# "apps/*/src-tauri" here in the same PR that creates apps/desktop/src-tauri.
 members = ["contracts", "core", "apps/*/src-tauri"]
 
 [workspace.package]
