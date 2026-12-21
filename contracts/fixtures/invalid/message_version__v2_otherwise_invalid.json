@@ -1,0 +1,15 @@
+{
+  "v": 2,
+  "id": "not-a-uuid",
+  "time": "2026-12-21T11:00:00.000Z",
+  "from": "claude-1",
+  "to": "cursor-1",
+  "kind": "bogus",
+  "text": "Implement the event panel.\nSpec: docs/specs/005/spec.md",
+  "task": "005-T1",
+  "branch": "cursor/event-panel",
+  "criteria": [
+    "C-40",
+    "C-41"
+  ]
+}

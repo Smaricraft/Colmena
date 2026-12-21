@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-80cc-0000000000cc",
+  "time": "2026-12-21T11:03:00.000Z",
+  "from": "core",
+  "to": "claude-1",
+  "kind": "notice",
+  "text": "Cursor is out of quota."
+}
