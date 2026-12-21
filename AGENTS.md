@@ -93,7 +93,7 @@ pnpm --filter @colmena/e2e test:e2e
 
 ## Branches and commits
 
-- `master` is protected: nobody commits or pushes to it directly. Every change, however small, reaches `master` through a pull request, and only David merges.
+- `master` is protected: nobody commits or pushes to it directly. Every change, however small, reaches `master` through a pull request. David merges, and so may the Claude orchestrator (never the temporary Cursor orchestrator from `agents/fallbacks.md` case 4), but only after the `reviewer` subagent says ok (plus Grok Bot's security review for `core/` and `contracts/`), by David's standing permission of 2026-12-21.
 - One branch per task and per AI: `<ai>/<short-task>`. Examples: `cursor/event-bus`, `claude/contracts-v1`, `opencode/install-docs`, `grokbot/dependency-security`.
 - Branches are free: create as many as you need. Never two AIs on the same branch at the same time.
 - Small, frequent commits using Conventional Commits: `feat(core): in-memory event bus`, `fix(ui): …`, `docs: …`, `test: …`.
@@ -112,7 +112,7 @@ Do not stop silently and do not retry in a loop. Follow `agents/fallbacks.md`: c
 
 ## Never
 
-- Merge into `master`, push to `master`, force-push (`--force`) or delete someone else's branch. A local `pre-push` hook blocks pushes to `master`.
+- Merge into `master` (unless you are the Claude orchestrator with the reviewer's ok and, for `core/` or `contracts/`, Grok Bot's findings answered), push to `master`, force-push (`--force`) or delete someone else's branch. A local `pre-push` hook blocks pushes to `master`.
 - Skip git hooks (`--no-verify`) or change `.git/hooks/`.
 - Commit on `master`, including the orchestrator: even status updates and spec changes go on a branch (`claude/<task>`) with a PR.
 - Commit secrets (`.env`, keys, tokens). If you see one, stop and report it.
