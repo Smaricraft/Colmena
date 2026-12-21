@@ -17,7 +17,7 @@ Both need to send events to the core and, for MCP, get answers back. ACP agents 
 
 The core exposes **one local IPC endpoint** for external Colmena processes:
 
-- **Transport:** a named pipe on Windows (`\\.\pipe\colmena-<user>`); a Unix domain socket in the app data folder on macOS and Linux later. The `interprocess` crate is the default choice; the skeleton task may confirm or replace it.
+- **Transport:** a named pipe on Windows (`\\.\pipe\colmena-<user>`, refined in spec 005 C-42 to `colmena-<user>-<sidhash>` so that sanitised user names cannot collide); a Unix domain socket in the app data folder on macOS and Linux later. The `interprocess` crate is the default choice; the skeleton task may confirm or replace it.
 - **Access:** current user only. On Windows the pipe gets an explicit DACL for the current user and rejects remote clients (`PIPE_REJECT_REMOTE_CLIENTS`). The core creates the pipe with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so it fails loudly instead of sharing a name that another process grabbed first, and clients check that the pipe server runs as the same user. On Unix the socket file is `0600`, in a short path to stay under the socket path length limit (about 100 bytes).
 - **Protocol:** JSON Lines. Every line is one contract type from `contracts/` (decision 0002) and carries the schema version. The first line of a connection is a handshake with the client kind (`hook`, `mcp`) and the protocol version; the core closes connections with an unknown major version.
 - **Clients:** `colmena-hook` (`adapters/claude-hooks/`) and `colmena-mcp` (`mcp/`). Both are small Rust binaries, so the same code works on every OS with no per-OS scripts.

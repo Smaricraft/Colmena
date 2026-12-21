@@ -51,7 +51,7 @@ In build order. Specs so far: `001`, `002`, `003`; the rest are written as each 
 | 002 | Contracts v1: event and message formats | `docs/specs/002-contracts-v1/` | US-05, US-06 |
 | 003 | Event bus, channel to the UI and demo mode | `docs/specs/003-event-bus/` | US-02, US-13 |
 | 004 | Worktree management in the core | `docs/specs/004-worktrees/` | US-03 |
-| 005 | Claude Code hooks adapter | — | US-02 |
+| 005 | Claude Code hooks adapter | `docs/specs/005-claude-hooks/` | US-02 |
 | 006 | ACP adapters: Grok Build and OpenCode | — | US-02, US-04 |
 | 007 | Create a task: worktree plus agent | — | US-03 |
 | 008 | MCP switchboard: `delegate`, `ask`, `deliver` | — | US-05, US-06 |
