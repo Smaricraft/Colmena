@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | opencode | Branch `opencode/dev-guide-elevated` (#35): troubleshooting entry in `docs/development.md` for elevated shells and the e2e test (`DevToolsActivePort file doesn't exist`), with the WebView2 HKLM policy `reg add` and `reg delete` commands. |
 | 2026-12-21 | claude (orchestrator) | `docs/how-we-work.md`: plain-language explanation of the AI team workflow, linked from README. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-hardening` (#31): actions pinned to SHAs, 7-day e2e log retention, PR-only cancel-in-progress, release C-27 perf step. |
 | 2026-12-21 | claude (orchestrator) | README links the development guide; Antigravity nearly out of tokens, docs go to OpenCode. |
