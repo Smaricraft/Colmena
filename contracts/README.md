@@ -98,6 +98,15 @@ Order documents by `time`, then by arrival. Do not order them by `id`: UUID v7 i
 
 Error messages escape control characters and are shortened, so echoed input cannot carry terminal escapes into logs.
 
+### Rules stricter than spec 002
+
+Adapter authors should know these rules, because spec 002 does not list them:
+
+- `agent.name` and `task` must be 1 to 200 characters long.
+- Ids, names, `parent_agent`, `task`, `branch`, `worktree` and `tool` refuse every control character, `\n` and `\t` included. Only `text` allows newline and tab.
+- `check_relative_path`, used by the generator's writer, also refuses `:` and `\` inside a path component, and the empty path, so it behaves the same on Windows and on other platforms.
+- The JSON Schema cannot reject impossible dates such as `2026-02-30`, nor check the 64 KiB size limit, and it lists only today's values of the open enums. Validation in Rust (`parse_event` and `parse_message`) is authoritative. The schema is for documentation and early checks.
+
 ## Versioning
 
 `SCHEMA_VERSION` is `1`, and every document carries it in `v`.
