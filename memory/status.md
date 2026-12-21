@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | antigravity | Branch `antigravity/dev-guide` (#8): Windows development guide in `docs/development.md` (C-13); checked prerequisites, `pnpm install --frozen-lockfile`, frontend build, `cargo fmt`, `cargo clippy`, `cargo test --workspace`, `pnpm lint`, and `pnpm test`. |
 | 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7): Windows CI workflow (C-11) and the AGENTS.md "Commands" section (C-12); stale root `Cargo.toml` comment removed. |
 | 2026-12-21 | opencode | Branch `opencode/e2e-smoke` (#6): `@colmena/e2e` WebdriverIO + `tauri-driver` + msedgedriver smoke test (`c10_smoke`, C-10) green locally; root `pnpm-workspace.yaml` `allowBuilds` exception granted by the orchestrator. |
 | 2026-12-20 | cursor | Branch `cursor/tauri-desktop-app` (#5): `@colmena/desktop` Tauri 2 shell with `app_info`, minimal capabilities, C-06 to C-09 green locally. |
