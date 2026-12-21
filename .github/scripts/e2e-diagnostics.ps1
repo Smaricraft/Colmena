@@ -35,19 +35,37 @@ if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 Start-Sleep -Seconds 2
 Get-ChildItem "$env:LOCALAPPDATA\com.smaricraft.colmena" -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 20 FullName | Out-String | Write-Host
 
-if ($driver) {
-  Write-Host '== WebView2 session straight through msedgedriver (verbose)'
-  $dlog = Join-Path $logDir 'msedgedriver-direct.log'
+function Test-Session([string]$name, [string[]]$extraArgs, [hashtable]$envVars) {
+  Write-Host "== Variant $name"
+  Get-Process colmena-desktop, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 2
+  $saved = @{}
+  foreach ($k in $envVars.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $envVars[$k]) }
+  $dlog = Join-Path $logDir "msedgedriver-$name.log"
   $d = Start-Process -FilePath $driver -ArgumentList '--port=9515', '--verbose', "--log-path=$dlog" -PassThru
+  foreach ($k in $envVars.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
   Start-Sleep -Seconds 3
-  $body = @{ capabilities = @{ alwaysMatch = @{ browserName = 'webview2'; 'ms:edgeOptions' = @{ binary = $app; webviewOptions = @{} } } } } | ConvertTo-Json -Depth 6
+  $opts = @{ binary = $app; webviewOptions = @{} }
+  if ($extraArgs) { $opts.args = $extraArgs }
+  $body = @{ capabilities = @{ alwaysMatch = @{ browserName = 'webview2'; 'ms:edgeOptions' = $opts } } } | ConvertTo-Json -Depth 6
   try {
     $r = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:9515/session' -Body $body -ContentType 'application/json' -TimeoutSec 90
-    Write-Host "session created: $($r.value.sessionId)"
+    Write-Host "RESULT $name: session created"
+    $t = Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:9515/session/$($r.value.sessionId)/title" -TimeoutSec 30
+    Write-Host "RESULT $name: title=$($t.value)"
     Invoke-RestMethod -Method Delete -Uri "http://127.0.0.1:9515/session/$($r.value.sessionId)" -TimeoutSec 30 | Out-Null
-  } catch { Write-Host "session failed: $($_.Exception.Message) $($_.ErrorDetails.Message)" }
+  } catch { Write-Host "RESULT $name: session failed: $($_.Exception.Message)" }
+  Write-Host 'DevToolsActivePort files:'
+  Get-ChildItem -Path "$env:LOCALAPPDATA\com.smaricraft.colmena", (Split-Path $app), $env:TEMP -Recurse -Depth 3 -Filter DevToolsActivePort -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) [$($_.LastWriteTime)]" } | Write-Host
   Stop-Process -Id $d.Id -Force -ErrorAction SilentlyContinue
   Get-Process colmena-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
-  if (Test-Path $dlog) { Get-Content $dlog -Tail 60 }
+}
+
+if ($driver) {
+  $appData = "$env:LOCALAPPDATA\com.smaricraft.colmena"
+  Test-Session 'baseline' $null @{}
+  Test-Session 'userdatadir-arg' @("--user-data-dir=$appData\EBWebView") @{}
+  Test-Session 'env-user-data-folder' $null @{ WEBVIEW2_USER_DATA_FOLDER = (Join-Path $env:RUNNER_TEMP 'wv2-data') }
+  Test-Session 'pipe' @('--remote-debugging-pipe') @{}
 }
 exit 0
