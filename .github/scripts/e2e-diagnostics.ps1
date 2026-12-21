@@ -61,11 +61,26 @@ function Test-Session([string]$name, [string[]]$extraArgs, [hashtable]$envVars) 
   Get-Process colmena-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
 }
 
+Write-Host '== Edge and WebView2 policies'
+foreach ($k in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKCU:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2', 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate') {
+  if (Test-Path $k) { Write-Host "-- $k"; Get-Item $k | Out-String | Write-Host; Get-ChildItem $k -Recurse -ErrorAction SilentlyContinue | Out-String | Write-Host }
+}
+Get-ChildItem env: | Where-Object Name -like 'WEBVIEW2*' | Out-String | Write-Host
+
+Write-Host '== Direct launch with WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222'
+Get-Process colmena-desktop, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+$p = Start-Process -FilePath $app -PassThru
+Remove-Item env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+Start-Sleep -Seconds 15
+Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { Write-Host "browser cmd: $($_.CommandLine)" }
+try { Invoke-RestMethod -Uri 'http://127.0.0.1:9222/json/version' -TimeoutSec 10 | Out-String | Write-Host } catch { Write-Host "port 9222: $($_.Exception.Message)" }
+Get-ChildItem -Path "$env:LOCALAPPDATA\com.smaricraft.colmena" -Recurse -Depth 3 -Filter DevToolsActivePort -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "found $($_.FullName)" }
+Get-Process colmena-desktop, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+
 if ($driver) {
   $appData = "$env:LOCALAPPDATA\com.smaricraft.colmena"
   Test-Session 'baseline' $null @{}
-  Test-Session 'userdatadir-arg' @("--user-data-dir=$appData\EBWebView") @{}
-  Test-Session 'env-user-data-folder' $null @{ WEBVIEW2_USER_DATA_FOLDER = (Join-Path $env:RUNNER_TEMP 'wv2-data') }
-  Test-Session 'pipe' @('--remote-debugging-pipe') @{}
 }
 exit 0
