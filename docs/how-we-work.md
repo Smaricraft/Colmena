@@ -89,7 +89,7 @@ With that, any agent can pick the task up with no earlier context.
 
 The team runs its agents with **Orca**, an existing tool for managing AI agents in git worktrees. Orca has a workspace board with the columns *todo*, *in progress*, *in review* and *completed*. Every task has a card there, and the orchestrator moves it as the work advances, so David can see the whole process at a glance.
 
-Orca is powerful but hard to use, and a simpler, more visual board is one of the things Colmena itself wants to offer (see `docs/vision.md`).
+Orca lets you work with several agents, but it shows little of what each one is doing. A more visual, easier view of that is what Colmena itself wants to offer (see `docs/vision.md`).
 
 ## 4. Rules that keep it safe
 
