@@ -28,10 +28,10 @@ Decision 0002 says these types are written in Rust and generated for TypeScript 
 - **Enum evolution:** `Activity` and `MessageKind` are closed, so a new value is a major change: the world and the alerts depend on them. `AgentKind`, `EventSource` and `EventKind` have a `#[serde(other)]` fallback, so a new value is a minor change.
 - **Limits:** each document is at most 64 KiB and has at most 50 criteria. `text` has no control characters other than newline and tab, so terminal escapes cannot reach the UI or the logs.
 - **Privacy:** an event's `text` is a short human summary, limited to 500 characters. It never carries file contents. The core rejects longer text, so adapters must truncate.
-- **Validation:** `parse_event` and `parse_message` deserialize, check that `v` matches the major version, and check the field rules: criterion ids like `C-07`, non-empty agent ids, no control characters in branch names, and the size limits. Producers and consumers both use these functions.
+- **Validation:** `parse_event` and `parse_message` deserialize, check that `v` matches the major version, and check every field rule listed in spec 002, C-16: size and count limits, criterion ids, agent ids, control characters, UUID version and the timestamp form. Producers and consumers both use these functions.
 - **No `deny_unknown_fields`.** Decision 0002 makes adding an optional field a minor change. Rejecting unknown fields would turn every minor change into a break between the app and older hooks. Instead, unknown fields are ignored, known fields are validated strictly, and a different major version is rejected. The cost is that an older reader drops the unknown fields if it re-serializes a document. That is acceptable, because the core is the only writer of stored events.
 - **Generator hardening:**
-  - export paths must be relative and must not contain `..`;
+  - the writer rejects paths with a drive or UNC prefix, a root or `..` (spec 002, C-20);
   - the drift tests also fail on orphan generated files;
   - JSON Schema is generated with `schemars` next to the TypeScript.
 

@@ -27,8 +27,8 @@ Every criterion needs a test whose name or doc comment contains its id. All code
   - `time: Timestamp` (RFC 3339 UTC with milliseconds);
   - `agent: AgentRef`;
   - `parent_agent: Option<String>` (set for subagents);
-  - `source: EventSource` (`hook`, `acp`, `mcp`, `core` or `demo`);
-  - `kind: EventKind`, the vision's event "type": `session_started`, `session_ended`, `tool_started`, `tool_finished`, `permission_requested`, `permission_resolved`, `subagent_started`, `subagent_finished`, `message`, `error` or `note`;
+  - `source: EventSource` (`hook`, `acp`, `mcp`, `core`, `demo` or `unknown`);
+  - `kind: EventKind`, the vision's event "type": `session_started`, `session_ended`, `tool_started`, `tool_finished`, `permission_requested`, `permission_resolved`, `subagent_started`, `subagent_finished`, `message`, `error`, `note` or `unknown`;
   - `tool: Option<String>`, the tool or command name the adapter saw, for example `Edit` or `Bash`;
   - `activity: Activity` (`editing`, `running`, `reading`, `planning`, `delegating`, `waiting_permission`, `failed` or `idle`);
   - `text: String`;
@@ -44,7 +44,7 @@ Every criterion needs a test whose name or doc comment contains its id. All code
 
   Enum evolution, from decision 0003:
   - `Activity` and `MessageKind` are closed, so a new value is a major change.
-  - `AgentKind`, `EventSource` and `EventKind` deserialize unknown values to `other`, `unknown` and `unknown` with `#[serde(other)]`, so a new value is a minor change.
+  - `AgentKind`, `EventSource` and `EventKind` deserialize unknown values to their `other` (`AgentKind`) or `unknown` variant, which carries `#[serde(other)]`, so a new value is a minor change. Test `c14_unknown_enum_values_fall_back` covers an unknown `kind`, `source` and `agent.kind`.
 
   Test `c14_event_round_trip`: a full and a minimal event serialize, then deserialize, unchanged.
 - **C-15:** `Message` has these fields:
@@ -67,7 +67,7 @@ Every criterion needs a test whose name or doc comment contains its id. All code
   - an agent id or `from`/`to` that is empty or longer than 200 characters;
   - `branch`, `worktree` or `tool` with control characters, or longer than 255 characters;
   - an id that is not a UUID with version 7;
-  - a `time` that is not exactly `YYYY-MM-DDTHH:MM:SS.mmmZ` (UTC, 3 fractional digits).
+  - a `time` that is not exactly `YYYY-MM-DDTHH:MM:SS.mmmZ` (UTC, 3 fractional digits), or that is not a real date and time (for example month 13 or hour 25).
 - **C-17:** Versioning: `SCHEMA_VERSION` is `1`.
   - Parsing first reads only `v`. A document with a different `v`, even one that is otherwise invalid for v1, is rejected with a "version" error, not a generic parse error.
   - A document with an unknown extra field is accepted, and the field is ignored. This is the forward compatibility of decision 0003.
