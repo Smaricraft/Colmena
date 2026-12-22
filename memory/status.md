@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-22 | claude (orchestrator) | Spec 006 (ACP adapters for Grok Build and OpenCode; C-67 to C-78): in-app ACP client, privacy rules, fixed launch profiles, fake agent for tests. |
 | 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows CI `c10_smoke` passed on this branch. |
 | 2026-12-22 | claude (orchestrator) | New `debater` subagent (`.claude/agents/debater.md`): critiques the orchestrator's plans and steps until they agree; never writes code. |
 | 2026-12-22 | grokbot | Branch `grokbot/feat-spec-links` (#39): test scanner and linker in `spec/` for Rust and TypeScript tests (C-57 to C-60). |
