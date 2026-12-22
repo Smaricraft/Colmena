@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite>
+  <testcase classname="pkg" name="c9009_cdata">
+    <failure message="&lt;!DOCTYPE message&gt;"><![CDATA[<!DOCTYPE lol [
+      <!ENTITY x "x">
+    ]>
+    ]]></failure>
+  </testcase>
+  <testcase classname="pkg" name="c9010_text">
+    <failure>the text &lt;!DOCTYPE foo [ &lt;!ENTITY x "x"&gt; ]&gt; is not a declaration</failure>
+  </testcase>
+</testsuite>

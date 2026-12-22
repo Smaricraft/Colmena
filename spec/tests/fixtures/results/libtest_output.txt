@@ -1,0 +1,24 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/colmena_libtest_capture-cc41b5c08592314a)
+
+running 5 tests
+test fails ... FAILED
+test nested::c9001_nested ... ok
+test passes ... ok
+test skipped ... ignored
+test skipped_with_reason ... ignored, not now
+
+failures:
+
+---- fails stdout ----
+thread 'fails' panicked at src/lib.rs:17:5:
+fixture failure
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fails
+
+test result: FAILED. 2 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
