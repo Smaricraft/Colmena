@@ -98,7 +98,7 @@ pnpm --filter @colmena/e2e test:e2e
 - One branch per task and per AI: `<ai>/<short-task>`. Examples: `cursor/event-bus`, `claude/contracts-v1`, `opencode/install-docs`, `grokbot/dependency-security`.
 - Branches are free: create as many as you need. Never two AIs on the same branch at the same time.
 - Small, frequent commits using Conventional Commits: `feat(core): in-memory event bus`, `fix(ui): …`, `docs: …`, `test: …`.
-- Every task ends in a PR to `master` that states: what changes, which `C-XX` criteria it meets, which tests prove it, what is still pending, and `Closes #N` for its issue.
+- Every task ends in a PR to `master` that states: what changes, which `C-XX` criteria it meets, which tests prove it, what is still pending, `Closes #N` for its issue, and a final "Status line" (see "Definition of done").
 
 ## Definition of done
 
