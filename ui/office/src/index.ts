@@ -37,6 +37,16 @@ export {
 } from "./model/timeline.ts";
 
 export { AgentPanel, type AgentPanelProps } from "./components/AgentPanel.tsx";
+export { ChatPanel, type ChatPanelProps, type ChatTurn } from "./components/ChatPanel.tsx";
+export { DiffView, type DiffFileSummary, type DiffViewProps } from "./components/DiffView.tsx";
+export {
+  parseUnifiedDiff,
+  type DiffFileView,
+  type DiffHunk,
+  type DiffLine,
+  type DiffLineKind,
+} from "./model/diff.ts";
+export { TerminalView, type TerminalViewProps } from "./components/TerminalView.tsx";
 export { AgentRoster, type AgentRosterProps } from "./components/AgentRoster.tsx";
 export { OfficeShell, type OfficeShellProps } from "./components/OfficeShell.tsx";
 export { Timeline, type TimelineProps } from "./components/Timeline.tsx";

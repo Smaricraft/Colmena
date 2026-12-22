@@ -1,0 +1,64 @@
+.colmena-office-diff-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  overflow: auto;
+}
+
+.colmena-office-diff-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.colmena-office-diff-status,
+.colmena-office-diff-error,
+.colmena-office-diff-truncated {
+  margin: 0;
+}
+
+.colmena-office-diff-error {
+  color: #b91c1c;
+}
+
+.colmena-office-diff-file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.colmena-office-diff-file-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+
+.colmena-office-diff-file-title {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.colmena-office-diff-lines {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.colmena-office-diff-line--add {
+  background: #dcfce7;
+}
+
+.colmena-office-diff-line--del {
+  background: #fee2e2;
+}
+
+.colmena-office-diff-line--ctx {
+  background: transparent;
+}
+
+.colmena-office-diff-line--meta {
+  color: #6b7280;
+}
