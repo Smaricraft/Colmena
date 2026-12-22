@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts", "core", "spec", "apps/*/src-tauri"]
+members = ["contracts", "core", "spec", "apps/*/src-tauri", "adapters/acp"]
 
 [workspace.package]
 version = "0.1.0"
