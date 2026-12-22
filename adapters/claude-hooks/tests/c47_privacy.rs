@@ -26,6 +26,10 @@ fn c47_no_secrets_in_text() {
         "secret_webfetch_url.json",
         "secret_path_outside.json",
         "secret_path_dotdot.json",
+        "secret_path_rel_dotdot.json",
+        "secret_path_rel_backslash.json",
+        "secret_path_rel_sub_dotdot.json",
+        "secret_bash_key_slash.json",
     ] {
         assert_no_secret(fixture);
     }
@@ -34,6 +38,14 @@ fn c47_no_secrets_in_text() {
     assert_eq!(outside.text, "Read: x.txt");
     let escaped = map_fixture("secret_path_dotdot.json");
     assert_eq!(escaped.text, "Read: x.txt");
+    for fixture in [
+        "secret_path_rel_dotdot.json",
+        "secret_path_rel_backslash.json",
+        "secret_path_rel_sub_dotdot.json",
+    ] {
+        assert_eq!(map_fixture(fixture).text, "Read: x.txt", "{fixture}");
+    }
+    assert_eq!(map_fixture("secret_bash_key_slash.json").text, "Bash");
     let fetch = map_fixture("secret_webfetch_url.json");
     assert_eq!(fetch.text, "WebFetch: host");
 }
@@ -75,4 +87,29 @@ fn c47_input_keys() {
         r#"{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Grep","tool_input":{"pattern":"SECRET123"}}"#,
     );
     assert_eq!(grep.text, "Grep");
+
+    let quoted_arg = map_json(
+        r#"{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git commit -m \"x\""}}"#,
+    );
+    assert_eq!(quoted_arg.text, "Bash: git");
+
+    for command in [
+        "cd x && ls",
+        "echo a || echo b",
+        "echo a; echo b",
+        "echo a | cat",
+        "echo $(whoami)",
+        "echo `whoami`",
+    ] {
+        let event = map_json(&format!(
+            r#"{{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{{"command":{}}}}}"#,
+            serde_json::to_string(command).unwrap()
+        ));
+        assert_eq!(event.text, "Bash", "{command}");
+    }
+
+    let mixed_exe = map_json(
+        r#"{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"Foo.Exe --flag"}}"#,
+    );
+    assert_eq!(mixed_exe.text, "Bash: Foo");
 }

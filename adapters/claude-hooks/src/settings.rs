@@ -97,9 +97,33 @@ pub fn hook_command(binary: &Path) -> String {
             .unwrap_or_else(|_| binary.to_path_buf())
     };
     let canonical = std::fs::canonicalize(&absolute).unwrap_or(absolute);
-    let mut path = canonical.to_string_lossy().replace('\\', "/");
-    if let Some(stripped) = path.strip_prefix("//?/") {
+    format!("\"{}\"", slash_command_path(&canonical.to_string_lossy()))
+}
+
+/// Turns a filesystem path into the forward-slash form used in `print-settings`.
+pub fn slash_command_path(path: &str) -> String {
+    let mut path = path.replace('\\', "/");
+    if let Some(stripped) = path.strip_prefix("//?/UNC/") {
+        path = format!("//{stripped}");
+    } else if let Some(stripped) = path.strip_prefix("//?/") {
         path = stripped.to_owned();
     }
-    format!("\"{path}\"")
+    path
+}
+
+#[cfg(test)]
+mod tests {
+    use super::slash_command_path;
+
+    #[test]
+    fn unc_verbatim_prefix_keeps_unc_root() {
+        assert_eq!(
+            slash_command_path(r"\\?\UNC\srv\share\colmena-hook.exe"),
+            "//srv/share/colmena-hook.exe"
+        );
+        assert_eq!(
+            slash_command_path(r"\\?\C:\tools\colmena-hook.exe"),
+            "C:/tools/colmena-hook.exe"
+        );
+    }
 }

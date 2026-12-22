@@ -4,10 +4,14 @@ mod common;
 
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use colmena_contracts::{Activity, AgentKind, EventKind, EventSource};
+use colmena_claude_hooks::{map_hook, HookEnv};
+use colmena_contracts::{parse_event, Activity, AgentKind, EventKind, EventSource, Timestamp};
 use common::*;
+
+static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn assert_base(event: &colmena_contracts::Event) {
     assert_eq!(event.source, EventSource::Hook);
@@ -151,6 +155,11 @@ fn c46_maps_stop_failure() {
     assert_eq!(event.kind, EventKind::Error);
     assert_eq!(event.activity, Activity::Failed);
     assert_eq!(event.text, "StopFailure");
+    assert!(event.tool.is_none());
+
+    let event =
+        map_json(r#"{"session_id":"sess_abc","hook_event_name":"StopFailure","tool_name":"Bash"}"#);
+    assert!(event.tool.is_none());
 }
 
 /// C-46: unknown hooks such as PreCompact map to unknown / idle.
@@ -280,6 +289,68 @@ fn c46_branch_from_head_file() {
         json_path(&root)
     ));
     assert!(event.branch.is_none());
+}
+
+/// C-46: `task` comes from `COLMENA_TASK` when the value is a valid task id.
+#[test]
+fn c46_task_from_env() {
+    let time = Timestamp::parse("2026-12-22T12:00:00.000Z").unwrap();
+    let input = br#"{"session_id":"sess_abc","hook_event_name":"Stop"}"#;
+
+    let with_task = map_hook(
+        input,
+        &HookEnv {
+            task: Some("005-T2a".into()),
+            time: time.clone(),
+        },
+    );
+    assert_eq!(with_task.task.as_ref().map(|t| t.as_str()), Some("005-T2a"));
+
+    let without = map_hook(
+        input,
+        &HookEnv {
+            task: None,
+            time: time.clone(),
+        },
+    );
+    assert!(without.task.is_none());
+
+    let bad = map_hook(
+        input,
+        &HookEnv {
+            task: Some("bad\u{7}id".into()),
+            time,
+        },
+    );
+    assert!(bad.task.is_none());
+    let json = serde_json::to_string(&bad).unwrap();
+    parse_event(&json).unwrap();
+
+    let _guard = ENV_LOCK.lock().unwrap();
+    let previous = std::env::var("COLMENA_TASK").ok();
+    std::env::set_var("COLMENA_TASK", "from-process");
+    let env = HookEnv::from_process();
+    assert_eq!(env.task.as_deref(), Some("from-process"));
+    let event = map_hook(input, &env);
+    let encoded = serde_json::to_string(&event).unwrap();
+    parse_event(&encoded).unwrap();
+    assert_eq!(
+        event.task.as_ref().map(|t| t.as_str()),
+        Some("from-process")
+    );
+
+    std::env::remove_var("COLMENA_TASK");
+    let env = HookEnv::from_process();
+    assert!(env.task.is_none());
+    let event = map_hook(input, &env);
+    let encoded = serde_json::to_string(&event).unwrap();
+    parse_event(&encoded).unwrap();
+    assert!(event.task.is_none());
+
+    match previous {
+        Some(value) => std::env::set_var("COLMENA_TASK", value),
+        None => std::env::remove_var("COLMENA_TASK"),
+    }
 }
 
 fn unique_temp(label: &str) -> PathBuf {

@@ -147,11 +147,8 @@ fn build_event(input: &HookInput, env: &HookEnv) -> Event {
         parent_agent,
         source: EventSource::Hook,
         kind,
-        tool: match kind {
-            EventKind::ToolStarted
-            | EventKind::ToolFinished
-            | EventKind::Error
-            | EventKind::PermissionRequested => tool,
+        tool: match hook.as_str() {
+            "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "PermissionRequest" => tool,
             _ => None,
         },
         activity,
@@ -283,9 +280,10 @@ fn bash_text(command: Option<&str>) -> String {
     let Some(command) = command else {
         return "Bash".into();
     };
-    if command.chars().any(|c| matches!(c, '"' | '\''))
-        || command.contains("&&")
+    if command.contains("&&")
         || command.contains("||")
+        || command.contains(';')
+        || command.contains('|')
         || command.contains("$(")
         || command.contains('`')
     {
@@ -294,24 +292,26 @@ fn bash_text(command: Option<&str>) -> String {
     let Some(token) = command.split_whitespace().next() else {
         return "Bash".into();
     };
-    if token.contains('"') || token.contains('\'') {
+    if token.contains('"') || token.contains('\'') || token.contains('=') {
         return "Bash".into();
     }
     let stripped = strip_program(token);
-    if program_ok(&stripped) {
-        format!("Bash: {stripped}")
-    } else {
+    if stripped.contains('=') || !program_ok(&stripped) {
         "Bash".into()
+    } else {
+        format!("Bash: {stripped}")
     }
 }
 
 fn strip_program(token: &str) -> String {
     let name = token.rsplit(['/', '\\']).next().unwrap_or(token);
-    let trimmed = name
-        .strip_suffix(".exe")
-        .or_else(|| name.strip_suffix(".EXE"))
-        .unwrap_or(name);
-    trimmed.to_owned()
+    if name.len() >= 4 {
+        let (head, tail) = name.split_at(name.len() - 4);
+        if tail.eq_ignore_ascii_case(".exe") {
+            return head.to_owned();
+        }
+    }
+    name.to_owned()
 }
 
 fn program_ok(name: &str) -> bool {
@@ -337,13 +337,13 @@ fn webfetch_text(raw: Option<&str>) -> String {
 }
 
 fn display_path(cwd: Option<&str>, file: &str) -> String {
-    let file_norm = normalize_path(file);
     let Some(cwd) = cwd.filter(|value| !value.is_empty()) else {
-        return file_name(&file_norm);
+        return file_name(&normalize_path(file, true));
     };
-    let cwd_norm = normalize_path(cwd);
+    let cwd_norm = normalize_path(cwd, true);
+    let file_norm = normalize_path(file, false);
     let resolved = if file_norm.absolute {
-        file_norm
+        normalize_path(file, true)
     } else {
         join_paths(&cwd_norm, &file_norm)
     };
@@ -362,7 +362,7 @@ struct NormPath {
     unc: bool,
 }
 
-fn normalize_path(path: &str) -> NormPath {
+fn normalize_path(path: &str, collapse_dotdot: bool) -> NormPath {
     let unified = path.replace('\\', "/");
     let unc = unified.starts_with("//");
     let (prefix, rest, absolute) = if unc {
@@ -388,7 +388,11 @@ fn normalize_path(path: &str) -> NormPath {
             continue;
         }
         if part == ".." {
-            parts.pop();
+            if collapse_dotdot {
+                parts.pop();
+            } else {
+                parts.push(part.to_owned());
+            }
             continue;
         }
         parts.push(part.to_owned());
