@@ -4,6 +4,10 @@ One line per event, newest first. Only the orchestrator writes it: each worker P
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-22 | claude (orchestrator) | Spec 014 (in-app terminal, chat and diff; C-135 to C-153) and decision 0005 (ConPTY via `portable-pty` plus a Job Object): PTY manager and diff in the core (Claude), Claude Code command (Grok Build), terminal, chat and diff components (Grok Bot), wiring split T5a/T5b (Cursor), e2e (OpenCode); C-153 replaces C-90. Merged #69, #72, #76. Issues #77 to #79 (012-T2 to T4) and #80 (010-T2) for Grok Bot. |
+| 2026-12-22 | grokbuild | Branch `grokbuild/office-alerts-model` (#70): order tree and alerts as pure functions in `@colmena/office` (C-119 to C-122). |
+| 2026-12-22 | cursor | Branch `cursor/world-model` (#57): `@colmena/world` layout, flights, sample data and placeholders (C-103 to C-105). |
+| 2026-12-22 | cursor | Branch `cursor/office-timeline` (#62): `Timeline` and `TimelinePanel` in `@colmena/office` (C-97, C-98). |
 | 2026-12-22 | claude (orchestrator) | Spec 013 (first-run assistant and reversible project connection; C-127 to C-134): wizard and disconnect dialog in `@colmena/office` (Grok Bot), `TaskRegistry::forget` in the core (Claude), settings, commands and folder picker (Cursor), e2e (OpenCode), manual no-trace check. Merged spec 010 (#67); issue #70 (010-T1, Grok Bot); #57 moved to Cursor. |
 | 2026-12-22 | claude (orchestrator) | Spec 010 (communications and alerts; C-119 to C-126): order tree and three alerts (unanswered order, loop, delivery without proof) as pure functions and components in `@colmena/office` (Grok Bot), wiring (Cursor), e2e (OpenCode); "out of its lane" deferred. Merged #59 (spec 011 panel) and #64. Issues #65 (011-T6, Grok Bot), #66 (005-T2a, Grok Build, stacked on #22); #62 moved to Cursor. |
 | 2026-12-22 | cursor | Branch `cursor/office-roster` (#61): `OfficeShell` and `AgentRoster` in `@colmena/office` (C-95, C-96). |

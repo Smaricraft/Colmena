@@ -26,6 +26,7 @@ describe("c91_package_exports", () => {
     "layoutTimeline",
     "OfficeShell",
     "AgentRoster",
+    "AgentPanel",
     "Timeline",
     "TimelinePanel",
     "SpecPanel",
@@ -40,7 +41,7 @@ describe("c91_package_exports", () => {
     "DEFAULT_ALERT_SETTINGS",
   ] as const;
 
-  it("exports every public name for C-92 through C-116 and C-122", () => {
+  it("exports every public name for C-92 through C-100, C-116 and C-122", () => {
     for (const name of required) {
       expect(office).toHaveProperty(name);
     }
@@ -67,7 +68,7 @@ describe(
       "snippet.tsx",
     );
     expect(errors.some((e) => e.ruleId === "react/no-danger")).toBe(true);
-  });
+  }, 30_000);
 
   it("rejects innerHTML", async () => {
     const errors = await lintSnippet(

@@ -36,6 +36,7 @@ export {
   type TimelineRow,
 } from "./model/timeline.ts";
 
+export { AgentPanel, type AgentPanelProps } from "./components/AgentPanel.tsx";
 export { AgentRoster, type AgentRosterProps } from "./components/AgentRoster.tsx";
 export { OfficeShell, type OfficeShellProps } from "./components/OfficeShell.tsx";
 export { Timeline, type TimelineProps } from "./components/Timeline.tsx";
@@ -82,3 +83,4 @@ export {
   type AlertPart,
   type AlertSettings,
 } from "./model/alerts.ts";
+

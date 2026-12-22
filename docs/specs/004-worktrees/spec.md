@@ -131,6 +131,7 @@ Criterion ids continue from feature 003. Every criterion needs a test whose name
   - Test `c39_parallel_creates`: 8 parallel `create` calls with different slugs, on two managers for the same repo, all succeed. `list()` then shows exactly 8 managed worktrees.
 
 - **C-40: Typed errors, no panics, timeouts.**
+  - **Note:** feature 014 (C-140) adds `WorktreeManager::diff` and a `NoMergeBase` variant.
   - Every operation returns a `WorktreeError`. The variants are `GitNotFound`, `GitTooOld`, `NotARepo`, `InvalidName`, `PathTooLong`, `AlreadyExists`, `BranchExists`, `BadBaseRef`, `Dirty`, `Locked`, `NotManaged`, `BranchNotMerged`, `Timeout`, `Io` and `Git { code: Option<i32>, stderr: String }`, where `stderr` is cut to 4 KiB.
   - Output from git that the parser does not expect is an error, never a panic.
   - Each git call is killed after 60 seconds, which is configurable, and returns `Timeout`. The lock is released.
