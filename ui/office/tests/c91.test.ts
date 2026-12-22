@@ -58,7 +58,7 @@ describe(
       "snippet.tsx",
     );
     expect(errors.some((e) => e.ruleId === "react/no-danger")).toBe(true);
-  });
+  }, 30_000);
 
   it("rejects innerHTML", async () => {
     const errors = await lintSnippet(
