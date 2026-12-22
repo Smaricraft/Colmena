@@ -7,7 +7,7 @@
 | T3 (#40). Test results and traffic light | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-results` | `spec/src/results.rs`, `spec/tests/results.rs`, `spec/tests/fixtures/results/` | C-61 to C-64 | — |
 | T4 (#47). `colmena-spec check` | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-check` | `spec/src/main.rs`, `spec/src/lib.rs` (cleanup), `spec/Cargo.toml` (only a `tempfile` dev-dependency), `docs/specs/manual-criteria.md`, `spec/tests/check.rs` | C-65, C-66 | T1, T2, T3 |
 | T5. One report for the command and the app | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-report` | `spec/src/report.rs`, `spec/src/main.rs`, `spec/src/lib.rs`, one function in `spec/src/results.rs`, `spec/tests/report.rs` | C-115 | T4 |
-| T6. Spec panel component | Grok Bot Coder (then `ui`) | `grokbot/feat-spec-panel` | `ui/office/src/components/SpecPanel.tsx` and its test, `ui/office/src/model/spec.ts`, `src/index.ts` | C-116 | 009 T1 |
+| T6 (#65). Spec panel component | Grok Bot Coder (then `ui`) | `grokbot/feat-spec-panel` | `ui/office/src/components/SpecPanel.tsx` and its test, `ui/office/src/model/spec.ts`, `src/index.ts` | C-116 | 009 T1 |
 | T7. `spec_report` in the app | Cursor (`ui`; Composer or Grok only) | `cursor/spec-panel-in-app` | `apps/desktop/` | C-117 | T5, T6, 009 T5 |
 | T8. End-to-end spec panel test | OpenCode (`tests` chain; Copilot skipped) | `opencode/e2e-spec-panel` | `tests/e2e/` | C-118 | T7 |
 

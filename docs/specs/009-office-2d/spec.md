@@ -71,6 +71,7 @@ export type OfficeEvent = {
   branch?: string;
 };
 
+// Amended by feature 010 (C-119): OfficeMessage also has `criteria: string[]`.
 export type OfficeMessage = {
   id: string;
   time: string;            // RFC 3339, UTC

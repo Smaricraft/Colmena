@@ -144,7 +144,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
 
     The title is never in an event.
   - **Locking:** all calls on one repository are serialised with one lock, the same way as C-39. The file is written only while the lock is held.
-  - **Errors:** every call returns a `TaskError`, never a panic. The variants are `InvalidTitle`, `InvalidPath`, `SlugExhausted`, `SlugTaken`, `NotOrphan`, `ProfileMismatch`, `UnknownTask`, `StoreFull`, `ReadOnly`, `Io` and `Worktree(WorktreeError)`. A new worktree path that is not valid UTF-8 gives `InvalidPath`, and the worktree is rolled back as in C-80.
+  - **Errors:** every call returns a `TaskError`, never a panic. The variants are `InvalidTitle`, `InvalidPath`, `SlugExhausted`, `SlugTaken`, `NotOrphan`, `ProfileMismatch`, `UnknownTask`, `StoreFull`, `ReadOnly`, `Io` and `Worktree(WorktreeError)`. Feature 013 adds `HasActiveTasks { ids }` for `forget` (C-129), whose "Project disconnected" event has no `task`, `worktree` or `branch`. A new worktree path that is not valid UTF-8 gives `InvalidPath`, and the worktree is rolled back as in C-80.
   - Tests:
     - `c83_events_published`;
     - `c83_title_never_in_events`, with the title `Secret Title 123!`, which must not appear in any serialized event;
