@@ -139,13 +139,15 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `worktree` is the hook's `cwd`, which is the current directory at hook time and not always the project root. It is omitted if it is longer than 255 characters or has control characters.
     - `branch` is read from the git `HEAD` file, without running git: if `<cwd>/.git` is a file, the binary follows its `gitdir:` line. It is omitted when HEAD is detached, not found or longer than 255 characters.
     - `tool` is cut to 255 characters.
+    - `task` is the value of the `COLMENA_TASK` environment variable when `TaskId::parse` accepts it, and is omitted otherwise. Colmena sets that variable when it launches Claude Code for a task (feature 007), and the hooks inherit it.
   - **Unknown input:** missing or unknown fields never fail the mapping, and the result is always an event that `parse_event` accepts.
   - Tests:
     - `c46_maps_<hook>`, one per row, using fixture files in `adapters/claude-hooks/tests/fixtures/`;
     - `c46_tool_activity_table`;
     - `c46_subagent_ids`;
     - `c46_missing_and_oversized_fields`, covering no `session_id`, a `cwd` of 300 characters and control characters;
-    - `c46_branch_from_head_file`, covering a normal checkout, a linked worktree and a detached HEAD.
+    - `c46_branch_from_head_file`, covering a normal checkout, a linked worktree and a detached HEAD;
+    - `c46_task_from_env`, covering a valid `COLMENA_TASK`, an unset one, and one with a control character, which is omitted.
 
 - **C-47: Privacy.** `text` is built only from the values below, then control characters are removed and the text is cut to 500 characters.
   - **File tools:** the tool name and the file path, read from `tool_input.file_path` (`Edit`, `MultiEdit`, `Write`, `Read`) or `tool_input.notebook_path` (`NotebookEdit`).

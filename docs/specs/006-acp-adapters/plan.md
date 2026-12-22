@@ -56,7 +56,7 @@ pub trait SessionSink: Send + Sync + 'static {
 
 pub struct AcpSession { /* … */ }
 impl AcpSession {
-    pub async fn start(profile: &Profile, folder: &Path, sink: Arc<dyn SessionSink>) -> Result<AcpSession, AcpError>;
+    pub async fn start(profile: &Profile, folder: &Path, task: Option<TaskId>, sink: Arc<dyn SessionSink>) -> Result<AcpSession, AcpError>;
     pub fn id(&self) -> Uuid;
     pub async fn prompt(&self, text: &str) -> Result<(), AcpError>;  // reply via sink
     pub async fn cancel(&self) -> Result<(), AcpError>;
