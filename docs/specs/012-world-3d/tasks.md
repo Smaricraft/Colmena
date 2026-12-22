@@ -3,7 +3,7 @@
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | T1. Package, input types, layout, flights and sample data | Grok Bot Coder (then `ui`) | `grokbot/feat-world-model` | `ui/world/` (model, hooks, `sample.ts`, every placeholder component and CSS file, `src/index.ts`) | C-103 to C-105 | — |
-| T2. World view, canvas and building | Grok Bot Coder (then `ui`) | `grokbot/feat-world-building` | `ui/world/src/components/WorldView.tsx`, `src/scene/WorldScene.tsx`, `src/scene/Building.tsx`, `src/scene/FlightDriver.tsx`, `src/hooks/usePrefersReducedMotion.ts`, `src/webgl.ts` | C-106, C-107 | T1 |
+| T2. World view, canvas and building | Grok Bot Coder (then `ui`) | `grokbot/feat-world-building` | `ui/world/src/components/WorldView.tsx` and `.css`, `src/scene/WorldScene.tsx`, `src/scene/Building.tsx`, `src/scene/FlightDriver.tsx`, `src/hooks/usePrefersReducedMotion.ts`, `src/webgl.ts` | C-106, C-107 | T1 |
 | T3. Characters and envelopes | Grok Bot Coder (then `ui`) | `grokbot/feat-world-characters` | `ui/world/src/scene/Character.tsx`, `src/scene/Envelope.tsx` | C-108, C-109 | T1 |
 | T4. Agent list and floating card | Grok Bot Coder (then `ui`) | `grokbot/feat-world-card` | `ui/world/src/components/AgentList.tsx` and `.css`, `src/components/WorldCard.tsx` and `.css` | C-110, C-111 | T1 |
 | T5. World and office in the app | Cursor (`ui`; Composer or Grok only) | `cursor/world-in-app` | `apps/desktop/` | C-112 | T1 to T4, 009 T5 |
