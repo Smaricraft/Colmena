@@ -65,13 +65,13 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `c43_client_respects_deadline`, against a server that accepts but never reads;
     - `c43_client_sends_to_real_server`.
 
-- **C-44: Protocol.** (Feature 008, C-156, amends this for `mcp` connections, and C-155 adds a request and response `call` to the C-43 client.) Each connection speaks JSON Lines. The server reads with a bounded buffer: a line over 64 KiB is detected while reading, never after the whole line has been allocated, and it closes the connection.
+- **C-44: Protocol.** (Feature 008 amends this: C-156 for `mcp` connections and for `max_instances` in C-42, and C-155 adds a request and response `call` to the C-43 client.) Each connection speaks JSON Lines. The server reads with a bounded buffer: a line over 64 KiB is detected while reading, never after the whole line has been allocated, and it closes the connection.
   - **Handshake:** the first line must be an `IpcHello`, complete within 1 second, or the connection is closed.
     - A different major version gets `IpcWelcome { ok: false, reason }`, then the connection is closed.
     - An `unknown` client gets the same answer: `ok: false`, then the connection is closed.
     - Otherwise the server answers `IpcWelcome { ok: true }`. If writing the welcome fails, for example because the hook has already closed the pipe, the error is ignored and the lines already received are still processed. Pipelined lines are allowed.
   - **Events:** every later line goes through `parse_event`.
-    - A `hook` client may only publish events with `source: hook`, and an `mcp` client only `source: mcp`. Feature 008 adds messages for MCP.
+    - A `hook` client may only publish events with `source: hook`, and an `mcp` client publishes nothing directly: feature 008 (C-156) gives it one switchboard request per connection instead.
     - A valid event with the allowed source is published on the bus. Any other line is dropped, counted and logged at debug level, and the connection stays open.
   - **Limits:**
     - each complete line has a 5-second deadline, counted from the end of the previous line, so a client that trickles bytes slowly is still closed;

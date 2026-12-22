@@ -14,6 +14,8 @@
 - **Security review:** T1, T2 and T3 are critical code. T1 and T2 touch `contracts/` and `core/`, so they get the `security` label and Grok Bot's review. T3 gets it too, because it parses untrusted JSON-RPC.
 - **Workspace:** T3 adds `mcp` to the root `Cargo.toml` members. That is a root file, so the orchestrator makes the change on a `claude/` branch (or the Claude worker on T3 does it, since it is Claude).
 - **Order:** T1, then T2 and T3 (T3 can start once C-155 is in T2's branch), then T4, T5 and T6.
+- **No issue for the spec itself:** the spec PR is orchestrator work. Each task gets its own issue when it becomes ready.
+- **Spec 012 amendment:** the spec PR also renames C-107's room groups to `room-<index>-<label>`, to match PR #86.
 - C-169 is manual. The orchestrator adds it to `docs/specs/manual-criteria.md`.
 - Each PR ends its description with a status line (AGENTS.md, definition of done).
 - OpenCode cannot push, so the orchestrator pushes `opencode/e2e-switchboard`.

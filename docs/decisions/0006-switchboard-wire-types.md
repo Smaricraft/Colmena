@@ -13,8 +13,10 @@
 - **`SwitchboardRequest { v, id, token, call }` and `SwitchboardResponse { v, id, result }`,** with `SwitchboardCall` and `SwitchboardResult` adjacently tagged (`tag = "type"`, `content = "data"`, `snake_case`), as decision 0004 does for `BusItem`.
 - **One request per connection.** A connection whose `IpcHello` says `client: mcp` carries one request and gets one response, then closes. Hook connections do not change.
 - **Identity by token.** The request carries a per-launch token, not a task or an agent id. The core maps the token to the repository, the task and the agent id.
+- **Tagged results:** `SwitchboardOk` is adjacently tagged too (`delegated`, `sent`, `inbox`), never an untagged union.
+- **Addressed to tasks:** messages are routed to `(repo, task)` endpoints. Agent ids in `Message.from` and `to` are for display, because a Claude Code agent id changes with each session.
 - **Error codes are an open enum** with a `#[serde(other)]` fallback, so a new code is a minor change.
-- **`Message` does not change.** Tests named in a delivery go into the text under a fixed `Tests:` heading, and long orders are cut in the message, with the full text sent only as the prompt.
+- **`Message` does not change.** Tests named in a delivery go into the text under a fixed `Tests:` heading. A text over 4,000 characters is cut in the bus copy, and the recipient gets the full text through its prompt and inbox.
 
 ## Rejected alternatives
 
