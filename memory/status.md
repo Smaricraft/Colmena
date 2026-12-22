@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-22 | claude (orchestrator) | New `debater` subagent (`.claude/agents/debater.md`): critiques the orchestrator's plans and steps until they agree; never writes code. |
 | 2026-12-21 | claude (worker) | Branch `claude/worktrees` (#24): `colmena_core::worktrees::WorktreeManager` (create, list, remove) with safe git calls, path checks and a per-repo lock. C-33 to C-40 green locally; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (orchestrator) | Spec 011 (spec reader, test links, traffic light; C-53 to C-66) and the `spec/` crate skeleton, so Grok Bot can build T1 to T3 overnight in parallel. |
 | 2026-12-21 | opencode | Branch `opencode/dev-guide-elevated` (#35): troubleshooting entry in `docs/development.md` for elevated shells and the e2e test (`DevToolsActivePort file doesn't exist`), with the WebView2 HKLM policy `reg add` and `reg delete` commands. |
