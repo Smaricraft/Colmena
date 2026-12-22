@@ -28,9 +28,16 @@ describe("c91_package_exports", () => {
     "AgentRoster",
     "Timeline",
     "TimelinePanel",
+    "buildOrderTree",
+    "isOverdue",
+    "DEFAULT_ORDER_SETTINGS",
+    "detectAlerts",
+    "worstLight",
+    "alertText",
+    "DEFAULT_ALERT_SETTINGS",
   ] as const;
 
-  it("exports every public name for C-92 through C-98", () => {
+  it("exports every public name for C-92 through C-98 and C-122", () => {
     for (const name of required) {
       expect(office).toHaveProperty(name);
     }
