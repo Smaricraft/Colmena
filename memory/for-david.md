@@ -25,13 +25,6 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 - **What happened:** on 2026-12-22 at 12:37 UTC, Grok Bot (signed "Cursor Agent") pushed to #16 in reaction to a PR comment.
 - **Question:** please confirm that Grok Bot also runs during the day, on PR comments, and from which tool. Then `agents/grok-bot.md` can be updated, and the orchestrator can plan around it.
 
-### Q-03: stop worker PRs from editing `memory/status.md` (open, 2026-12-22)
-
-- **Refers to:** at least #16 and #20, which needed a new merge of `master` only because of this file (confirmed). #41, #42 and #43 already conflict with `master` on these lines.
-- **Problem:** every PR adds a line at the top of `memory/status.md`. Once one PR merges, the others conflict on that line, and each conflict costs a merge, a CI run and a new review.
-- **Proposal:** workers put their status line in the PR description, and the orchestrator adds it to `memory/status.md` when it merges.
-- **Needs approval:** this changes point 4 of the Definition of done in AGENTS.md, so David has to approve it.
-
 ### Q-02: how many tasks Colmena Coder does per night (open, 2026-12-22)
 
 - **Refers to:** #38, #39 and #40, spec 011.
@@ -40,6 +33,13 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 - **Question:** please confirm the real limit, so that `agents/grok-bot.md` matches it and the orchestrator can plan the right amount of overnight work.
 
 ## Answered and decided
+
+### D-10: workers no longer edit `memory/status.md` (decided, 2026-12-22, was Q-03)
+
+- **Refers to:** #58 and #56, which conflicted with `master` only on this file, so GitHub did not even run CI on them. Before that, #16, #20, #41, #42 and #43.
+- **Decision:** each worker PR ends its description with a "Status line". The orchestrator copies it into `memory/status.md` when it merges. AGENTS.md point 4 of the definition of done, `docs/how-we-work.md` and the task notes of specs 009, 011 and 012 now say so.
+- **Why now:** with Cursor, Grok Build and Grok Bot all opening PRs on the same day, every merge broke every other open PR. You gave the orchestrator freedom to decide; this is easy to revert if you prefer the old rule.
+- **Grok Bot:** it reads AGENTS.md before every task, so it follows the new rule. If its own instructions in Grok Bot mention `memory/status.md`, please update them.
 
 ### D-09: spec 012, the 3D world (decided, 2026-12-22)
 
