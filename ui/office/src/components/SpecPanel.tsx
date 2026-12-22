@@ -101,7 +101,7 @@ export function SpecPanel({
         <p className="colmena-office-spec-status">Reading specs…</p>
       ) : null}
 
-      {error ? (
+      {!loading && error ? (
         <div className="colmena-office-spec-status" role="alert">
           {error}
         </div>

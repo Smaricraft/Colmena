@@ -80,6 +80,18 @@ describe("c116_states", () => {
     expect(screen.getByTestId("spec-load")).toBeDisabled();
     expect(screen.getByTestId("spec-refresh")).toBeDisabled();
     expect(screen.getByTestId("spec-summary")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(
+      <SpecPanel
+        {...defaultProps}
+        loading={true}
+        error="Disk full"
+        report={baseReport()}
+      />,
+    );
+    expect(screen.getByText("Reading specs…")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     rerender(
       <SpecPanel

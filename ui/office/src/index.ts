@@ -38,6 +38,12 @@ export {
 
 export { AgentRoster, type AgentRosterProps } from "./components/AgentRoster.tsx";
 export { OfficeShell, type OfficeShellProps } from "./components/OfficeShell.tsx";
+export { Timeline, type TimelineProps } from "./components/Timeline.tsx";
+export {
+  TimelinePanel,
+  type TimelinePanelProps,
+  type TimelineWindowLabel,
+} from "./components/TimelinePanel.tsx";
 export { SpecPanel, type SpecPanelProps } from "./components/SpecPanel.tsx";
 
 export type {

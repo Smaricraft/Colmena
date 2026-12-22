@@ -2,7 +2,7 @@
 
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T1. Messages with criteria, order tree and alerts | Grok Bot Coder (then `ui`) | `grokbot/feat-office-alerts-model` | `ui/office/src/model/types.ts` (one field), `src/model/orders.ts`, `src/model/alerts.ts`, their tests, existing tests and fixtures that build messages, `tests/c91.test.ts`, `src/index.ts` | C-119 to C-121 | 009 T1 |
+| T1 (#70). Messages with criteria, order tree and alerts | Grok Bot Coder (then `ui`) | `grokbot/feat-office-alerts-model` | `ui/office/src/model/types.ts` (one field), `src/model/orders.ts`, `src/model/alerts.ts`, their tests, existing tests and fixtures that build messages, `tests/c91.test.ts`, `src/index.ts` | C-119 to C-121 | 009 T1 |
 | T2. Order tree, alerts panel and badge | Grok Bot Coder (then `ui`) | `grokbot/feat-office-alerts-ui` | `ui/office/src/components/OrderTree.tsx`, `AlertsPanel.tsx`, `AlertBadge.tsx`, their CSS and tests, `tests/c91.test.ts`, `src/index.ts` | C-122 to C-124 | T1 |
 | T3. Communications and alerts in the app | Cursor (`ui`; Composer or Grok only) | `cursor/comms-in-app` | `apps/desktop/` | C-125 | T2, 009 T5, 011 T7 |
 | T4. End-to-end order tree test | OpenCode (`tests` chain; Copilot skipped) | `opencode/e2e-comms` | `tests/e2e/` | C-126 | T3 |
