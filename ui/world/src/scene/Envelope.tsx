@@ -7,9 +7,13 @@ export type EnvelopeProps = {
 
 export function Envelope({ flight }: EnvelopeProps) {
   return (
-    <mesh name={`envelope-${flight.messageId}`}>
-      <boxGeometry args={[0.2, 0.2, 0.2]} />
-      <meshBasicMaterial />
+    <mesh
+      name={`envelope-${flight.messageId}`}
+      position={[flight.position.x, flight.position.y, flight.position.z]}
+      userData={{ kind: flight.kind }}
+    >
+      <boxGeometry args={[0.28, 0.18, 0.04]} />
+      <meshBasicMaterial color={flight.color} />
     </mesh>
   );
 }
