@@ -92,7 +92,7 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
     - `src/components/WorldCard.tsx`: `{ agent: WorldAgent, criteria: readonly string[], onOpenInOffice(id: string), onClose() }`, rendering an empty `data-testid="world-card"`. T4 replaces its insides;
     - `hasWebGL` in `src/webgl.ts` and `usePrefersReducedMotion` in `src/hooks/usePrefersReducedMotion.ts`, as placeholders returning `false`, for T2;
     - one empty CSS file per DOM component, imported by it: `WorldView.css`, `AgentList.css` and `WorldCard.css`, with class names prefixed `colmena-world-`. Each later task edits only its own component's CSS file.
-  - **Exports:** T1 exports every public name of the package from `src/index.ts`, placeholders included: the types, `layoutBuilding`, `envelopeFlights`, `useSeenMessages`, `makeSampleWorld`, `hasWebGL`, `usePrefersReducedMotion`, `WorldView`, `WorldScene`, `Character`, `Envelope`, `AgentList`, `WorldCard`. `hasWebGL`, `usePrefersReducedMotion`, `WorldView` and `WorldScene` are placeholders too, for T2. T2, T3 and T4 do not edit `src/index.ts`.
+  - **Exports:** T1 exports every public name of the package from `src/index.ts`, placeholders included: the types, `layoutBuilding`, `envelopeFlights`, `useSeenMessages`, `makeSampleWorld`, `hasWebGL`, `usePrefersReducedMotion`, `WorldView`, `WorldScene`, `Character`, `Envelope`, `AgentList`, `WorldCard`. `hasWebGL`, `usePrefersReducedMotion`, `WorldView` and `WorldScene` are placeholders too, for T2. T2, T3 and T4 do not edit `src/index.ts`. `Building` and `FlightDriver` (T2) stay internal and are not exported.
   - **Test files:** each task's tests live in files named after what they test (for example `AgentList.test.tsx`), so tasks never edit the same test file.
   - Tests: `c103_package_exports` (every name in the export list above), and `c103_lint_rejects_raw_html`, as `c91_lint_rejects_raw_html`.
 
@@ -162,7 +162,7 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
   - **Camera:** a fixed isometric orthographic camera, looking at the origin from `(20, 20, 20)`, with its zoom set so the whole floor fits. There are no orbit controls in v1.
   - **Reduced motion:** when `matchMedia("(prefers-reduced-motion: reduce)")` matches, the canvas uses `frameloop="demand"` and nothing animates (C-108, C-109).
   - **Debug:** when `debug` is true, an fps counter, `data-testid="world-fps"`, shows the frames per second averaged over the last second.
-  - Tests: `c106_fallback_without_webgl` (jsdom), `c106_canvas_with_webgl` (with `hasWebGL` mocked to true and the `Canvas` mocked), `c106_reduced_motion_demand`.
+  - Tests: `c106_fallback_without_webgl` (jsdom), `c106_canvas_with_webgl` (with `hasWebGL` mocked to true and the `Canvas` mocked), `c106_reduced_motion_demand`, `c106_no_flights_when_reduced` (`FlightDriver` passes no flights to `WorldScene` when motion is reduced).
 
 - **C-107: The building.** `WorldScene` takes `{ layout, flights, selectedId?, onSelect(id), reducedMotion }`. It holds the building, the characters (C-108) and the envelopes (C-109).
   - A floor slab, a mesh named `floor-main`, under all rooms.
@@ -184,7 +184,7 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 
 - **C-109: Envelopes.** Each flight is a small box mesh named `envelope-<messageId>` at its `position`, with `userData.kind` and its `color`.
   - Without `reducedMotion`, `FlightDriver` (C-106) recomputes the flights every frame. With it, flights are not drawn at all, and the agent list shows the latest message instead (C-110).
-  - Tests: `c109_envelope_per_flight`, `c109_color_by_kind`, `c109_hidden_when_reduced`.
+  - Tests: `c109_envelope_per_flight`, `c109_color_by_kind`. Hiding flights under reduced motion is tested in T2, by `c106_no_flights_when_reduced`.
 
 ### Agent list and card (T4)
 
