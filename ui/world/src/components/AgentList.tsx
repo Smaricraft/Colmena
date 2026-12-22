@@ -1,4 +1,5 @@
 import { activityLabel, postureAndMarker } from "../model/labels.ts";
+import { LOBBY_ROOM_ID } from "../model/layout.ts";
 import type { Room, WorldAgent, WorldLayout, WorldMessage } from "../model/types.ts";
 import "./AgentList.css";
 
@@ -14,32 +15,33 @@ export type AgentListProps = {
 const AGENT_CAP = 200;
 const LAST_MESSAGE_MS = 10_000;
 
-type AgentRoomMeta = {
-  roomId: string;
-  isLobby: boolean;
-};
-
-function agentRoomMeta(
+function effectiveRoomId(
   agent: WorldAgent,
   byId: Map<string, WorldAgent>,
-): AgentRoomMeta {
-  if (agent.task) {
-    return { roomId: agent.task, isLobby: false };
+): string {
+  if (agent.task !== undefined && agent.task.length > 0) {
+    return agent.task;
   }
   if (agent.parentId) {
     const parent = byId.get(agent.parentId);
-    if (parent?.task) {
-      return { roomId: parent.task, isLobby: false };
+    if (
+      parent &&
+      parent.task !== undefined &&
+      parent.task.length > 0
+    ) {
+      return parent.task;
     }
   }
-  return { roomId: "lobby", isLobby: true };
+  return LOBBY_ROOM_ID;
 }
 
-function roomMatchesMeta(room: Room, meta: AgentRoomMeta): boolean {
-  if (meta.isLobby) {
-    return room.id === "lobby" && room.label === "Lobby";
-  }
-  return room.id === meta.roomId && room.label === meta.roomId;
+function roomMatchesAgent(
+  room: Room,
+  agent: WorldAgent,
+  byId: Map<string, WorldAgent>,
+): boolean {
+  const roomId = effectiveRoomId(agent, byId);
+  return room.id === roomId;
 }
 
 function agentsForRoom(
@@ -48,7 +50,7 @@ function agentsForRoom(
   byId: Map<string, WorldAgent>,
 ): WorldAgent[] {
   const list = capped.filter((agent) =>
-    roomMatchesMeta(room, agentRoomMeta(agent, byId)),
+    roomMatchesAgent(room, agent, byId),
   );
   list.sort((a, b) => a.id.localeCompare(b.id));
   return list;
@@ -64,9 +66,7 @@ function agentsNotShownInWorld(
   const beyondCap = agents.slice(AGENT_CAP);
   const droppedInLayout = capped.filter(
     (agent) =>
-      !rooms.some((room) =>
-        roomMatchesMeta(room, agentRoomMeta(agent, byId)),
-      ),
+      !rooms.some((room) => roomMatchesAgent(room, agent, byId)),
   );
   const combined = [...beyondCap, ...droppedInLayout];
   combined.sort((a, b) => a.id.localeCompare(b.id));
