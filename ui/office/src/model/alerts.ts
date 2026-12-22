@@ -1,6 +1,5 @@
 import { isOverdue, type OrderNode } from "./orders.ts";
-
-export type SpecLight = "green" | "yellow" | "red" | "grey" | "manual";
+import type { SpecLight } from "./spec.ts";
 
 export type AlertSettings = {
   overdueMinutes: number;

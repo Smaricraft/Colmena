@@ -45,6 +45,25 @@ export {
   type TimelinePanelProps,
   type TimelineWindowLabel,
 } from "./components/TimelinePanel.tsx";
+export { SpecPanel, type SpecPanelProps } from "./components/SpecPanel.tsx";
+
+export type {
+  SpecCriterion,
+  SpecFeature,
+  SpecLight,
+  SpecLinkedTest,
+  SpecOutcome,
+  SpecReportView,
+} from "./model/spec.ts";
+export {
+  criterionMatchesFilter,
+  formatSpecSummary,
+  lightTextLabel,
+  outcomeText,
+  summarizeFeature,
+  type SpecFilter,
+  type SpecSummaryCounts,
+} from "./model/spec.ts";
 
 export {
   buildOrderTree,
