@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="bare">
+  <testcase classname="bare" name="c9006_bare"/>
+  <testcase name="c9007_no_class"/>
+  <testcase classname="pkg" name="c9013_a&amp;b"/>
+</testsuite>
