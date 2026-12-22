@@ -4,8 +4,8 @@ import {
   DEFAULT_ALERT_SETTINGS,
   detectAlerts,
   worstLight,
-  type SpecLight,
 } from "../src/model/alerts.ts";
+import type { SpecLight } from "../src/model/spec.ts";
 import { buildOrderTree, type OrderNode } from "../src/model/orders.ts";
 import { message } from "./helpers.ts";
 
