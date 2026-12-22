@@ -37,6 +37,16 @@ export {
 } from "./model/timeline.ts";
 
 export { AgentPanel, type AgentPanelProps } from "./components/AgentPanel.tsx";
+export { ChatPanel, type ChatPanelProps, type ChatTurn } from "./components/ChatPanel.tsx";
+export { DiffView, type DiffFileSummary, type DiffViewProps } from "./components/DiffView.tsx";
+export {
+  parseUnifiedDiff,
+  type DiffFileView,
+  type DiffHunk,
+  type DiffLine,
+  type DiffLineKind,
+} from "./model/diff.ts";
+export { TerminalView, type TerminalViewProps } from "./components/TerminalView.tsx";
 export { AgentRoster, type AgentRosterProps } from "./components/AgentRoster.tsx";
 export { OfficeShell, type OfficeShellProps } from "./components/OfficeShell.tsx";
 export { Timeline, type TimelineProps } from "./components/Timeline.tsx";
@@ -46,6 +56,23 @@ export {
   type TimelineWindowLabel,
 } from "./components/TimelinePanel.tsx";
 export { SpecPanel, type SpecPanelProps } from "./components/SpecPanel.tsx";
+export { OrderTree, type OrderTreeProps } from "./components/OrderTree.tsx";
+export { AlertsPanel, type AlertsPanelProps } from "./components/AlertsPanel.tsx";
+export { AlertBadge, type AlertBadgeProps } from "./components/AlertBadge.tsx";
+export {
+  FirstRunWizard,
+  type AgentInfo,
+  type FirstRunWizardProps,
+  type ProjectCheck,
+  type WizardMode,
+} from "./components/FirstRunWizard.tsx";
+export {
+  DisconnectDialog,
+  type DisconnectDialogProps,
+  type DisconnectOptions,
+  type DisconnectResult,
+  type DisconnectTask,
+} from "./components/DisconnectDialog.tsx";
 
 export type {
   SpecCriterion,
