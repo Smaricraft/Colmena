@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  activityLabel,
+  agentKindLabel,
+  postureAndMarker,
+} from "../src/model/labels.ts";
 import { layoutBuilding } from "../src/model/layout.ts";
 import { worldAgent } from "./helpers.ts";
 
@@ -27,6 +32,28 @@ describe("c104_rooms_by_task_and_lobby", () => {
     expect(rooms.map((r) => r.id)).toEqual(["lobby", "task-a", "task-b"]);
     expect(rooms[0].label).toBe("Lobby");
     expect(layout.floors[0].name).toBe("Demo");
+  });
+});
+
+describe("c104_task_named_lobby_not_merged", () => {
+  it("keeps task lobby separate from the real lobby", () => {
+    const layout = layoutBuilding({
+      projectName: "P",
+      agents: [
+        worldAgent({ id: "task-lobby", task: "lobby" }),
+        worldAgent({ id: "no-task" }),
+      ],
+    });
+    const rooms = layout.floors[0].rooms;
+    expect(rooms).toHaveLength(2);
+    const lobbyRoom = rooms.find((r) => r.label === "Lobby");
+    const taskRoom = rooms.find((r) => r.label === "lobby");
+    expect(lobbyRoom?.agentIds).toEqual(["no-task"]);
+    expect(taskRoom?.agentIds).toEqual(["task-lobby"]);
+    expect(layout.agents.find((a) => a.id === "task-lobby")?.roomId).toBe(
+      "lobby",
+    );
+    expect(layout.agents.find((a) => a.id === "no-task")?.roomId).toBe("lobby");
   });
 });
 
@@ -124,6 +151,23 @@ describe("c104_agent_cap_200", () => {
     expect(layout.droppedAgents).toBe(1);
     expect(layout.agents).toHaveLength(12);
     expect(layout.floors[0].rooms[0].overflow).toBe(188);
+  });
+});
+
+describe("c104_prototype_keys", () => {
+  it("treats constructor and toString as unknown activities for labels and posture", () => {
+    expect(activityLabel("constructor")).toBe("constructor");
+    expect(activityLabel("toString")).toBe("toString");
+    expect(agentKindLabel("constructor")).toBe("Other agent");
+    expect(agentKindLabel("toString")).toBe("Other agent");
+    expect(postureAndMarker("constructor")).toEqual({
+      posture: "standing",
+      marker: null,
+    });
+    expect(postureAndMarker("toString")).toEqual({
+      posture: "standing",
+      marker: null,
+    });
   });
 });
 

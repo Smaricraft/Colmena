@@ -5,7 +5,8 @@ export function makeSampleWorld(
   n: number,
   now: number,
 ): { agents: WorldAgent[]; messages: WorldMessage[] } {
-  const count = Math.min(60, Math.max(1, Math.floor(n)));
+  const raw = Number.isFinite(n) ? n : 1;
+  const count = Math.min(60, Math.max(1, Math.floor(raw)));
   const agents: WorldAgent[] = [];
 
   for (let k = 1; k <= count; k++) {

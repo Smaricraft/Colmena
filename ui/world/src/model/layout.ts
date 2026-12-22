@@ -1,6 +1,9 @@
 import { postureAndMarker } from "./labels.ts";
 import type { PlacedAgent, Room, WorldAgent, WorldLayout } from "./types.ts";
 
+/** Internal map key for the lobby; no task id can equal this string. */
+const LOBBY_BUCKET = "\0colmena:world:lobby";
+
 const AGENT_CAP = 200;
 const TASK_ROOM_CAP = 32;
 const SLOTS_PER_ROOM = 12;
@@ -32,7 +35,7 @@ function roomForAgent(
       return parent.task;
     }
   }
-  return "lobby";
+  return LOBBY_BUCKET;
 }
 
 export function layoutBuilding(input: LayoutBuildingInput): WorldLayout {
@@ -51,8 +54,8 @@ export function layoutBuilding(input: LayoutBuildingInput): WorldLayout {
     byRoom.set(roomId, list);
   }
 
-  const lobbyAgents = byRoom.get("lobby") ?? [];
-  byRoom.delete("lobby");
+  const lobbyAgents = byRoom.get(LOBBY_BUCKET) ?? [];
+  byRoom.delete(LOBBY_BUCKET);
 
   const taskIds = [...byRoom.keys()].sort((a, b) => a.localeCompare(b));
   const keptTaskIds = taskIds.slice(0, TASK_ROOM_CAP);

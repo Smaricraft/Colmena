@@ -18,6 +18,13 @@ describe("c105_sample_world_deterministic", () => {
     expect(makeSampleWorld(0, 0).agents).toHaveLength(1);
     expect(makeSampleWorld(100, 0).agents).toHaveLength(60);
   });
+
+  it("treats non-finite n as one agent", () => {
+    expect(makeSampleWorld(Number.NaN, 0).agents).toHaveLength(1);
+    expect(makeSampleWorld(Number.POSITIVE_INFINITY, 0).agents).toHaveLength(
+      1,
+    );
+  });
 });
 
 describe("c105_seen_hook_skips_history", () => {
