@@ -43,6 +43,9 @@ describe("c91_package_exports", () => {
     "worstLight",
     "alertText",
     "DEFAULT_ALERT_SETTINGS",
+    "OrderTree",
+    "AlertsPanel",
+    "AlertBadge",
     "FirstRunWizard",
     "DisconnectDialog",
   ] as const;

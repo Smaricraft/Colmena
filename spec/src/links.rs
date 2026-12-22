@@ -930,6 +930,11 @@ impl<'a> TsScanner<'a> {
                 self.bump();
                 break;
             }
+            // A `'` or `"` string ends at an unescaped newline. Scanning
+            // continues on the next line. Template literals still span lines.
+            if quote != '`' && ch == '\n' {
+                break;
+            }
             content.push(ch);
             self.bump();
         }

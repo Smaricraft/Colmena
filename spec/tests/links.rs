@@ -281,6 +281,47 @@ fn c58_ts_tests() {
 }
 
 #[test]
+fn c58_ts_quote_ends_at_newline() {
+    let root = fixture("newline");
+    let source = root.join("quote.test.tsx");
+    let report = scan_tests(&root);
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+
+    let names: Vec<&str> = report.tests.iter().map(|test| test.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "c9401_after_jsx_apostrophe",
+            "c9402_after_regex_apostrophe",
+            "c9403_after_block_comment_apostrophe",
+        ]
+    );
+
+    for test in &report.tests {
+        assert_eq!(test.file, "quote.test.tsx", "{}", test.name);
+        assert_eq!(test.kind, TestKind::Ts, "{}", test.name);
+        assert!(!test.ignored, "{}", test.name);
+        assert!(!test.file.contains('\\'), "{}", test.file);
+    }
+
+    assert_eq!(
+        report.tests[0].line,
+        line_of(&source, "c9401_after_jsx_apostrophe")
+    );
+    assert_eq!(
+        report.tests[1].line,
+        line_of(&source, "c9402_after_regex_apostrophe")
+    );
+    assert_eq!(
+        report.tests[2].line,
+        line_of(&source, "c9403_after_block_comment_apostrophe")
+    );
+    assert_eq!(report.tests[0].criteria, ids(&["C-9401"]));
+    assert_eq!(report.tests[1].criteria, ids(&["C-9402"]));
+    assert_eq!(report.tests[2].criteria, ids(&["C-9403"]));
+}
+
+#[test]
 fn c59_ids_from_names_and_comments() {
     // Ids are collected in source order: comment lines from top to bottom,
     // then the test name from left to right. The first copy of an id is kept.
