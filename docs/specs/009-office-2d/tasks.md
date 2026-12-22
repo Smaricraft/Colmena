@@ -12,7 +12,10 @@
 ## Notes
 
 - **Grok Bot gating.** Colmena Coder takes the oldest open `grokbot` issue, and an issue stays open until its PR is merged. So only T1 gets the `grokbot` label at first. The orchestrator adds the label to T2, T3 and T4 after T1 merges. Those three touch different files and can run on the same night or on following nights, in any order.
+- **Module owner.** AGENTS.md names Cursor as the primary for `ui/office/`. Giving T1 to T4 to Grok Bot is deliberate, as with spec 011: they are closed, presentational tasks that can run overnight, and Cursor keeps its quota for T5. A reviewer should not flag these PRs as outside their module.
+- **T1 starts from nothing:** `ui/office/` does not exist on `master` yet. T1 creates the folder and the whole package.
 - If Grok Bot has no quota, the `ui` chain applies: Cursor with Composer or Grok.
+- Each PR adds one line to `memory/status.md` and, when it adds dependencies, commits the regenerated `pnpm-lock.yaml`.
 - Every PR adds its exports to `src/index.ts` and its names to `c91_package_exports`. If two PRs conflict there, rebase on `master` and keep both.
 - T5 is the only task that imports the contracts.
 - OpenCode cannot push, so the orchestrator pushes `opencode/e2e-office`.

@@ -30,7 +30,7 @@ ui/office/
 
 - **Styling:** plain CSS imported by the components. No CSS framework, no CSS-in-JS dependency. Colours come from CSS custom properties on `.colmena-office`, so a theme can change them later.
 - **Build:** the package is consumed from source by Vite in `apps/desktop` (`"main"` and `"types"` point at `src/index.ts`). There is no separate build step, so `pnpm --filter @colmena/desktop build` covers it.
-- **Dependencies:** runtime, none besides the React peer. Dev: `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event` if needed, `typescript`, `eslint`, `typescript-eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`. The PR lists each one.
+- **Dependencies:** runtime, none besides the React peer. Dev: `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event` (required for the keyboard tests), `typescript`, `eslint`, `typescript-eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`. The PR lists each one.
 
 ## Pure functions first
 
@@ -53,7 +53,9 @@ apps/desktop  App.tsx  ──►  buildRoster(events, now)
                               spec:           undefined (011 T5)
 ```
 
-How `useBusItems` exposes events and messages is fixed in feature 003 (C-30). If it returns `BusItem`s, T5 splits them by their tag.
+How `useBusItems` exposes events and messages is fixed in feature 003 (C-30). T5 reads that API before wiring, and splits `BusItem`s by their tag if that is what it returns.
+
+`c101_contract_types_assignable` uses Vitest's `expectTypeOf(...).toMatchTypeOf<...>()` in a test file covered by `tsconfig.test.json`, so the `lint` step's `tsc` fails on a mismatch, and the test also runs in `pnpm test`.
 
 ## Risks
 

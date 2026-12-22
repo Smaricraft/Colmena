@@ -100,7 +100,7 @@ Agent kind labels: `claude_code` "Claude Code", `cursor` "Cursor", `grok_build` 
 
 ## Acceptance criteria
 
-Criterion ids continue from feature 007. Every criterion needs a test whose name or doc comment contains its id. Component tests use Vitest and Testing Library, as `apps/desktop` does.
+Criterion ids continue from feature 007. Every criterion needs a test whose name or doc comment contains its id. Component tests use Vitest and Testing Library, as `apps/desktop` does, plus `@testing-library/user-event` for every keyboard test (`fireEvent` does not turn Enter or Space into a native button click in jsdom). Local `HH:MM` and `HH:MM:SS` texts depend on the machine's time zone: `vitest.config.ts` sets `process.env.TZ = "UTC"` before the tests run, so CI and local runs agree.
 
 ### Package and pure functions (T1)
 
@@ -110,6 +110,7 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
   - `react` and `react-dom` 19 are peer dependencies, and dev dependencies for the tests. Dev tooling uses the same major versions as `apps/desktop` at the time of the PR.
   - It does not depend on `@tauri-apps/*`, on the contracts, or on `@colmena/shared`.
   - Everything public is exported from `src/index.ts`.
+  - **Lockfile:** the PR commits the regenerated `pnpm-lock.yaml`, because CI runs `pnpm install --frozen-lockfile`, and lists each new dependency and why. `eslint-plugin-react` is new to the repository; it is needed for `react/no-danger`.
   - **Plain text only:** the ESLint config enables `react/no-danger` (from `eslint-plugin-react`), and uses `no-restricted-properties` to reject `innerHTML` and `outerHTML`.
   - Tests:
     - `c91_package_exports` imports `src/index.ts` and checks that every public name of C-92 to C-94 is exported. T2, T3 and T4 add their own names to this test;
@@ -117,13 +118,15 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
 
 - **C-92: The view model.** `src/model/` holds the types above, plus:
   - runtime lists `ACTIVITIES`, `AGENT_KINDS`, `EVENT_KINDS` and `MESSAGE_KINDS`, each typed as a readonly array of its union, in the order shown above;
-  - `stateGroup(activity)`, `activityLabel(activity)` and `agentKindLabel(kind)`, which follow the tables above;
-  - `parseTime(time): number | undefined`, which returns epoch milliseconds for a valid RFC 3339 string and `undefined` for anything else.
+  - `stateGroup(activity)`, `activityLabel(activity)` and `agentKindLabel(kind)`, which follow the tables above. The contracts say that agent kinds and event kinds are open, so a value outside the lists can arrive at run time. For such a value, `stateGroup` returns `idle`, `activityLabel` returns the raw string, and `agentKindLabel` returns "Other agent". None of them throws;
+  - `parseTime(time): number | undefined`. It first checks the string against the RFC 3339 date-time pattern `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$`, then uses `Date.parse`. It returns epoch milliseconds, or `undefined` when the pattern does not match or `Date.parse` gives `NaN`;
+  - `relativeTime(then, now)`, the text used by C-96: with `d = floor((now - then) / 1000)` seconds, "just now" when `d < 10`, "`d`s ago" when `d < 60`, "`floor(d / 60)`m ago" when `d < 3600`, "`floor(d / 3600)`h ago" when `d < 86400`, and "`floor(d / 86400)`d ago" after that. A time in the future reads "just now".
   - The model folder never imports React.
   - Tests:
-    - `c92_lists_match_contracts` compares each list with the values written in this spec;
-    - `c92_labels_and_groups` checks every row of both tables;
-    - `c92_parse_time` checks a valid time, a time with an offset, an empty string and a non-date.
+    - `c92_lists_match_spec` compares each list with the values written in this spec. The check against the contracts themselves is C-101;
+    - `c92_labels_and_groups` checks every row of both tables, and the fallbacks for an unknown activity and an unknown kind;
+    - `c92_parse_time` checks `2026-12-22T10:00:00Z`, `2026-12-22T10:00:00.123+01:00`, an empty string, `2026-12-22` (a date only, rejected) and `yesterday`;
+    - `c92_relative_time` checks each boundary: 9 s, 10 s, 59 s, 60 s, 3599 s, 3600 s, 86399 s, 86400 s, and a future time.
 
 - **C-93: The roster.** `buildRoster(events, now)` is a pure function. `events` is a readonly array of `OfficeEvent`, `now` is epoch milliseconds. It returns `{ agents: RosterAgent[], dropped: number }`.
   - `RosterAgent` is `{ id, kind, name, activity, group, lastText, lastTime, task?, branch?, parentId?, eventCount, stale }`.
@@ -131,15 +134,33 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
   - **Bad times:** an event whose time does not parse is ignored and not counted.
   - **Stale:** `stale` is true when `now - lastTime` is more than 5 minutes (300,000 ms) and the group is `active`. A stale agent keeps its activity: the UI only shows that it has gone quiet.
   - **Order:** by group, `waiting`, then `failed`, then `active`, then `idle`. Inside a group, by `name`, then by `id`, using `localeCompare` with no locale argument.
-  - **Cap:** at most 200 agents. When there are more, the agents with the oldest `lastTime` are dropped first, and `dropped` says how many.
+  - **Cap:** at most 200 agents. When there are more, the agents with the oldest `lastTime` are dropped first, ties broken by dropping the greater `id` first, and `dropped` says how many. The cap is applied before sorting, so the agents kept are still in the group order. `eventCount` of a kept agent counts all of its valid events.
   - Tests: `c93_latest_event_wins`, `c93_tie_takes_later_in_array`, `c93_bad_time_ignored`, `c93_stale_only_when_active`, `c93_group_order`, `c93_cap_200_drops_oldest`.
 
 - **C-94: The timeline layout.** `layoutTimeline(input)` is a pure function. `input` is `{ agents: readonly RosterAgent[], events, messages, start, end, width, rowHeight }`, where `start` and `end` are epoch milliseconds, and `end` is greater than `start`.
-  - It returns `{ rows, arrows, droppedMarks, droppedArrows }`.
+  - It returns `TimelineLayout`:
+
+    ```ts
+    type TimelineMark = {
+      eventId: string; agentId: string; x: number; time: number;  // epoch ms
+      activity: string; kind: string; tool?: string; text: string;
+    };
+    type TimelineArrow = {
+      messageId: string; fromId: string; toId: string; kind: string;
+      x: number; time: number; y1: number; y2: number; text: string;
+    };
+    type TimelineRow = { agentId: string; name: string; y: number; marks: TimelineMark[] };
+    type TimelineLayout = {
+      rows: TimelineRow[]; arrows: TimelineArrow[];
+      droppedMarks: number; droppedArrows: number;
+    };
+    ```
   - **Rows:** one per agent, in the order given. Row `i` has `y = i * rowHeight + rowHeight / 2`.
-  - **Marks:** each event of that agent whose time falls in `[start, end]` becomes a mark `{ eventId, x, activity, kind, text }`, with `x = (t - start) / (end - start) * width`. Events outside the window, with a bad time, or of an agent that has no row are left out.
-  - **Arrows:** each message in the window whose `from` and `to` both have rows becomes `{ messageId, kind, x, y1, y2, text }`, with `y1` the sender's row and `y2` the receiver's. A message to the same agent it came from is left out. Messages with a bad time or an unknown agent count in `droppedArrows`.
-  - **Caps:** at most 500 marks per row and 1,000 arrows. When a cap is hit, the oldest are dropped first, and they count in `droppedMarks` or `droppedArrows`.
+  - **Time to x:** for a time `t` in epoch milliseconds, `x = (t - start) / (end - start) * width`. Marks and arrows use the same formula. The window is closed: `t == start` and `t == end` are inside.
+  - **Marks:** each event of an agent that has a row, whose time parses and falls in the window, becomes a mark. Marks in a row are sorted by time, oldest first.
+  - **Arrows:** each message whose time parses and falls in the window, and whose `from` and `to` both have rows, becomes an arrow at the message time, with `y1` the `from` row and `y2` the `to` row. A message whose `from` equals its `to` is left out. Arrows are sorted by time, oldest first.
+  - **Left out silently:** events and messages outside the window, with a bad time, or naming an agent with no row. They are not counted anywhere.
+  - **Caps:** at most 500 marks per row and 1,000 arrows. When a cap is hit, the oldest are dropped first. `droppedMarks` and `droppedArrows` count **only** the items dropped by a cap.
   - Tests: `c94_rows_follow_roster_order`, `c94_time_to_x`, `c94_outside_window_left_out`, `c94_arrows_between_rows`, `c94_self_message_left_out`, `c94_caps`.
 
 ### Shell and roster (T2)
@@ -153,7 +174,7 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
 
 - **C-96: The agent roster.** `AgentRoster` takes `{ agents: RosterAgent[], selectedId?: string, onSelect(id: string), now: number }`.
   - A list, `data-testid="agent-roster"`. Each agent is a `<button>` inside a list item, `data-testid="roster-agent"`, with `data-agent-id`, `data-activity` and `data-stale` (`"true"` or `"false"`).
-  - Each item shows: the name, the kind label, the activity label, `lastText` and how long ago `lastTime` was ("just now" under 10 seconds, then "Ns ago", "Nm ago", "Nh ago").
+  - Each item shows: the name, the kind label, the activity label, `lastText` and how long ago `lastTime` was, from `relativeTime(lastTime, now)` (C-92).
   - Each activity also has an icon or colour mark. The mark is decorative (`aria-hidden="true"`); the activity label is always shown as text, so state is never told by colour alone.
   - A stale agent shows "quiet for Nm" next to the activity label.
   - The selected item has `aria-pressed="true"`; the others have `"false"`. Clicking an item, or pressing Enter or Space on it, calls `onSelect` with its id.
@@ -166,7 +187,7 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
 - **C-97: The timeline.** `Timeline` takes `{ agents, events, messages, start, end, onSelectAgent(id) }`. It measures its own width (a `ResizeObserver`, with a fallback of 800 px when there is none, as in jsdom) and calls `layoutTimeline` with a row height of 28 px.
   - It draws an SVG, `data-testid="timeline"`, with:
     - one row label per agent, its name;
-    - each mark as an SVG element, `data-testid="timeline-mark"`, with `data-activity` and `data-event-id`;
+    - each mark as an SVG element, `data-testid="timeline-mark"`, with `data-activity`, `data-event-id` and `tabindex="0"`;
     - each arrow as a line with an arrowhead, `data-testid="timeline-arrow"`, with `data-kind` and `data-message-id`. Each message kind has its own colour **and** dash pattern: `order` solid, `question` dashed, `delivery` thick solid, `notice` dotted;
     - a time axis with at least 3 labelled ticks, in local `HH:MM` format.
   - **Text alternative:** next to the SVG, a visually hidden list, `data-testid="timeline-text"`, has one line per arrow: "HH:MM, <sender name> to <receiver name>, <kind>: <text>".
@@ -176,8 +197,8 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
 - **C-98: Timeline controls.** `TimelinePanel` wraps `Timeline` and owns the window.
   - Window buttons "5 min", "15 min" and "1 h", with `aria-pressed` on the active one. The default is 15 min.
   - A "Live" toggle, on by default: while it is on, `end` follows the current time, updated every second, and `start = end - window`. Turning it off freezes the window.
-  - Hovering or focusing a mark shows a tooltip with the activity label, the tool when there is one, the time and the text. Marks are focusable.
-  - Clicking a mark, or pressing Enter on it, calls `onSelectAgent` with that mark's agent id.
+  - **Tooltip:** it lives in `Timeline`. Hovering or focusing a mark shows one element, `data-testid="timeline-tooltip"`, with `role="tooltip"`, holding the mark's activity label, its tool when there is one, its local time `HH:MM:SS` and its text. Leaving or blurring the mark hides it.
+  - Clicking a mark, or pressing Enter on it, calls `onSelectAgent` with the mark's `agentId`. `TimelinePanel` passes its own `onSelectAgent` prop through.
   - Tests, with fake timers: `c98_window_buttons`, `c98_live_follows_time`, `c98_pause_freezes`, `c98_tooltip_on_focus`, `c98_click_selects_agent`.
 
 ### Agent panel (T4)
