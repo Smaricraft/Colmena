@@ -71,10 +71,10 @@ describe("c107_lobby_tile_color", () => {
     ({ create: createRenderer } = await import("@react-three/test-renderer"));
   });
 
-  it("uses the lobby tile color only for room id lobby, not a task labelled Lobby", async () => {
+  it("colors only the real lobby when agents without a task share a floor with task lobby", async () => {
     const agents = [
       worldAgent({ id: "idle" }),
-      worldAgent({ id: "worker", task: "Lobby" }),
+      worldAgent({ id: "worker", task: "lobby" }),
     ];
     const layout = layoutBuilding({ projectName: "P", agents });
     const { Building } = await import("../src/scene/Building.tsx");
@@ -82,8 +82,8 @@ describe("c107_lobby_tile_color", () => {
     await renderer.advanceFrames(1, 1);
 
     const rooms = layout.floors[0].rooms;
-    const lobbyIndex = rooms.findIndex((r) => r.id === "lobby");
-    const taskLobbyIndex = rooms.findIndex((r) => r.id === "Lobby");
+    const lobbyIndex = rooms.findIndex((r) => r.kind === "lobby");
+    const taskLobbyIndex = rooms.findIndex((r) => r.kind === "task" && r.id === "lobby");
     expect(lobbyIndex).toBeGreaterThanOrEqual(0);
     expect(taskLobbyIndex).toBeGreaterThanOrEqual(0);
 
@@ -97,6 +97,22 @@ describe("c107_lobby_tile_color", () => {
     );
     expect(tileMaterialHex(lobbyGroup!)).toBe("#93c5fd");
     expect(tileMaterialHex(taskGroup!)).toBe("#e2e8f0");
+  });
+
+  it("uses no lobby tile color when only a task named lobby is present", async () => {
+    const layout = layoutBuilding({
+      projectName: "P",
+      agents: [worldAgent({ id: "worker", task: "lobby" })],
+    });
+    const { Building } = await import("../src/scene/Building.tsx");
+    const renderer = await createRenderer(<Building layout={layout} />);
+    await renderer.advanceFrames(1, 1);
+
+    const rooms = layout.floors[0].rooms;
+    expect(rooms).toHaveLength(1);
+    expect(rooms[0].kind).toBe("task");
+    const group = findByName(renderer.scene, roomGroupName(rooms[0], 0));
+    expect(tileMaterialHex(group!)).toBe("#e2e8f0");
   });
 });
 

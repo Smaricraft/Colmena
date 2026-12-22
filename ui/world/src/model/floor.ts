@@ -33,7 +33,7 @@ export function orthographicZoomForLayout(layout: WorldLayout): number {
   return orthographicZoomForSlab(slabW, slabD);
 }
 
-/** Real lobby room only; task id "lobby" is impossible, but label "Lobby" is not. */
+/** Only agents in the LOBBY_BUCKET room; a task whose id is lobby is still kind task. */
 export function isLobbyRoom(room: Room): boolean {
-  return room.id === "lobby";
+  return room.kind === "lobby";
 }

@@ -2,7 +2,7 @@ import { Html } from "@react-three/drei";
 import { computeFloorSlab, isLobbyRoom, ROOM_SIZE } from "../model/floor.ts";
 import type { Room, WorldLayout } from "../model/types.ts";
 
-/** Room groups use label and index, never room id alone (task id "lobby" vs lobby). */
+/** Room groups use label and index because task ids can equal the lobby room id. */
 export function roomGroupName(room: Room, index: number): string {
   return `room-${index}-${room.label}`;
 }

@@ -27,8 +27,11 @@ export type Posture =
 
 export type Marker = "question" | "cross" | null;
 
+export type RoomKind = "lobby" | "task";
+
 export type Room = {
   id: string;
+  kind: RoomKind;
   label: string;
   x: number;
   z: number;

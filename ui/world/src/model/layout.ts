@@ -68,14 +68,24 @@ export function layoutBuilding(input: LayoutBuildingInput): WorldLayout {
     byRoom.delete(taskId);
   }
 
-  const roomMetas: Array<{ id: string; label: string; agents: WorldAgent[] }> =
-    [];
+  const roomMetas: Array<{
+    id: string;
+    kind: Room["kind"];
+    label: string;
+    agents: WorldAgent[];
+  }> = [];
   if (lobbyAgents.length > 0) {
-    roomMetas.push({ id: "lobby", label: "Lobby", agents: lobbyAgents });
+    roomMetas.push({
+      id: "lobby",
+      kind: "lobby",
+      label: "Lobby",
+      agents: lobbyAgents,
+    });
   }
   for (const taskId of keptTaskIds) {
     roomMetas.push({
       id: taskId,
+      kind: "task",
       label: taskId,
       agents: byRoom.get(taskId) ?? [],
     });
@@ -130,6 +140,7 @@ export function layoutBuilding(input: LayoutBuildingInput): WorldLayout {
 
     rooms.push({
       id: meta.id,
+      kind: meta.kind,
       label: meta.label,
       x,
       z,

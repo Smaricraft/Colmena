@@ -31,6 +31,8 @@ describe("c104_rooms_by_task_and_lobby", () => {
     const rooms = layout.floors[0].rooms;
     expect(rooms.map((r) => r.id)).toEqual(["lobby", "task-a", "task-b"]);
     expect(rooms[0].label).toBe("Lobby");
+    expect(rooms[0].kind).toBe("lobby");
+    expect(rooms.slice(1).every((r) => r.kind === "task")).toBe(true);
     expect(layout.floors[0].name).toBe("Demo");
   });
 });
@@ -48,6 +50,8 @@ describe("c104_task_named_lobby_not_merged", () => {
     expect(rooms).toHaveLength(2);
     const lobbyRoom = rooms.find((r) => r.label === "Lobby");
     const taskRoom = rooms.find((r) => r.label === "lobby");
+    expect(lobbyRoom?.kind).toBe("lobby");
+    expect(taskRoom?.kind).toBe("task");
     expect(lobbyRoom?.agentIds).toEqual(["no-task"]);
     expect(taskRoom?.agentIds).toEqual(["task-lobby"]);
     expect(layout.agents.find((a) => a.id === "task-lobby")?.roomId).toBe(
