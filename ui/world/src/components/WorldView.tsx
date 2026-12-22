@@ -2,6 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion.ts";
 import { useSeenMessages } from "../hooks/useSeenMessages.ts";
+import { orthographicZoomForLayout } from "../model/floor.ts";
 import { layoutBuilding } from "../model/layout.ts";
 import type { WorldAgent, WorldMessage } from "../model/types.ts";
 import { FlightDriver } from "../scene/FlightDriver.tsx";
@@ -68,6 +69,10 @@ export function WorldView({
     () => layoutBuilding({ projectName, agents }),
     [projectName, agents],
   );
+  const cameraZoom = useMemo(
+    () => orthographicZoomForLayout(layout),
+    [layout],
+  );
   const seen = useSeenMessages(messages, now);
 
   useEffect(() => {
@@ -92,7 +97,7 @@ export function WorldView({
             <Canvas
               orthographic
               frameloop={reducedMotion ? "demand" : "always"}
-              camera={{ position: [20, 20, 20], zoom: 18 }}
+              camera={{ position: [20, 20, 20], zoom: cameraZoom }}
               onCreated={({ camera }) => {
                 camera.lookAt(0, 0, 0);
                 camera.updateProjectionMatrix();

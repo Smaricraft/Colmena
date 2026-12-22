@@ -1,4 +1,5 @@
 import { Html } from "@react-three/drei";
+import { computeFloorSlab, isLobbyRoom, ROOM_SIZE } from "../model/floor.ts";
 import type { Room, WorldLayout } from "../model/types.ts";
 
 /** Room groups use label and index, never room id alone (task id "lobby" vs lobby). */
@@ -14,7 +15,6 @@ export type BuildingProps = {
   layout: WorldLayout;
 };
 
-const ROOM_SIZE = 6;
 const WALL_HEIGHT = 1.2;
 const WALL_THICKNESS = 0.15;
 
@@ -24,14 +24,7 @@ function roomLabelText(label: string, overflow: number): string {
 
 export function Building({ layout }: BuildingProps) {
   const rooms = layout.floors[0]?.rooms ?? [];
-  let maxX = ROOM_SIZE;
-  let maxZ = ROOM_SIZE;
-  for (const room of rooms) {
-    maxX = Math.max(maxX, Math.abs(room.x) + ROOM_SIZE);
-    maxZ = Math.max(maxZ, Math.abs(room.z) + ROOM_SIZE);
-  }
-  const slabW = maxX * 2 + 4;
-  const slabD = maxZ * 2 + 4;
+  const { slabW, slabD } = computeFloorSlab(rooms);
 
   return (
     <group>
@@ -41,8 +34,7 @@ export function Building({ layout }: BuildingProps) {
       </mesh>
 
       {rooms.map((room, index) => {
-        const isLobby = room.label === "Lobby";
-        const tileColor = isLobby ? "#93c5fd" : "#e2e8f0";
+        const tileColor = isLobbyRoom(room) ? "#93c5fd" : "#e2e8f0";
         const half = ROOM_SIZE / 2;
 
         return (

@@ -18,11 +18,17 @@ vi.mock("@react-three/fiber", async () => {
     Canvas: ({
       children,
       frameloop,
+      camera,
     }: {
       children: ReactNode;
       frameloop?: string;
+      camera?: { zoom?: number };
     }) => (
-      <div data-testid="mock-r3f-canvas" data-frameloop={frameloop ?? ""}>
+      <div
+        data-testid="mock-r3f-canvas"
+        data-frameloop={frameloop ?? ""}
+        data-camera-zoom={camera?.zoom ?? ""}
+      >
         {children}
       </div>
     ),
@@ -53,6 +59,28 @@ describe("c106_fallback_without_webgl", () => {
       "The 3D view needs WebGL",
     );
     expect(screen.getByTestId("world-agent-list")).toBeInTheDocument();
+  });
+});
+
+describe("c106_camera_zoom_from_layout", () => {
+  afterEach(() => {
+    hasWebGLMock.mockReturnValue(false);
+    resetWebGLCacheForTests();
+  });
+
+  it("passes slab-derived orthographic zoom on the camera", async () => {
+    hasWebGLMock.mockReturnValue(true);
+    const { orthographicZoomForLayout } = await import("../src/model/floor.ts");
+    const { layoutBuilding } = await import("../src/model/layout.ts");
+    const layout = layoutBuilding({
+      projectName: baseProps.projectName,
+      agents: baseProps.agents,
+    });
+    render(<WorldView {...baseProps} />);
+    const zoom = Number(
+      screen.getByTestId("mock-r3f-canvas").getAttribute("data-camera-zoom"),
+    );
+    expect(zoom).toBe(orthographicZoomForLayout(layout));
   });
 });
 

@@ -53,6 +53,53 @@ describe("c107_floor_and_rooms", () => {
   });
 });
 
+function tileMaterialHex(group: TestInstance): string {
+  const meshes = group.findAll(
+    (node: TestInstance) => node.instance.type === "Mesh",
+  );
+  const tile = meshes[0];
+  expect(tile).toBeDefined();
+  const mesh = tile.instance as import("three").Mesh;
+  const material = mesh.material as import("three").MeshStandardMaterial;
+  return `#${material.color.getHexString()}`;
+}
+
+describe("c107_lobby_tile_color", () => {
+  let createRenderer: typeof import("@react-three/test-renderer").create;
+
+  beforeAll(async () => {
+    ({ create: createRenderer } = await import("@react-three/test-renderer"));
+  });
+
+  it("uses the lobby tile color only for room id lobby, not a task labelled Lobby", async () => {
+    const agents = [
+      worldAgent({ id: "idle" }),
+      worldAgent({ id: "worker", task: "Lobby" }),
+    ];
+    const layout = layoutBuilding({ projectName: "P", agents });
+    const { Building } = await import("../src/scene/Building.tsx");
+    const renderer = await createRenderer(<Building layout={layout} />);
+    await renderer.advanceFrames(1, 1);
+
+    const rooms = layout.floors[0].rooms;
+    const lobbyIndex = rooms.findIndex((r) => r.id === "lobby");
+    const taskLobbyIndex = rooms.findIndex((r) => r.id === "Lobby");
+    expect(lobbyIndex).toBeGreaterThanOrEqual(0);
+    expect(taskLobbyIndex).toBeGreaterThanOrEqual(0);
+
+    const lobbyGroup = findByName(
+      renderer.scene,
+      roomGroupName(rooms[lobbyIndex], lobbyIndex),
+    );
+    const taskGroup = findByName(
+      renderer.scene,
+      roomGroupName(rooms[taskLobbyIndex], taskLobbyIndex),
+    );
+    expect(tileMaterialHex(lobbyGroup!)).toBe("#93c5fd");
+    expect(tileMaterialHex(taskGroup!)).toBe("#e2e8f0");
+  });
+});
+
 describe("c107_labels", () => {
   let createRenderer: typeof import("@react-three/test-renderer").create;
 
