@@ -63,6 +63,7 @@ export type OfficeMessage = {
   text: string;
   task?: string;
   reply_to?: string;
+  criteria: string[];
 };
 
 export type OfficeStateGroup = "waiting" | "failed" | "active" | "idle";

@@ -26,6 +26,7 @@ export function message(
   return {
     kind: "notice",
     text: "",
+    criteria: [],
     ...overrides,
   };
 }
