@@ -60,7 +60,7 @@ In build order. Specs so far: `001` to `007` and `009` to `013`; the rest are wr
 | 011 | Spec panel and criteria traffic light | `docs/specs/011-spec-traffic-light/` | US-09, US-10, US-11 |
 | 012 | Simple 3D world | `docs/specs/012-world-3d/` | US-01, US-12 |
 | 013 | First-run assistant and reversible project connection | `docs/specs/013-first-run/` | US-15 |
-| 014 | In-app terminal, agent chat and diff in the Agent panel | — | US-04 |
+| 014 | In-app terminal, agent chat and diff in the Agent panel | `docs/specs/014-terminal-chat-diff/` | US-04 |
 
 ## How we will know it works
 

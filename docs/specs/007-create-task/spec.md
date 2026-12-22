@@ -18,7 +18,7 @@ From then on, every event the agent produces carries the task id, so the UI can 
 
 In v1, the agents are:
 - the two ACP profiles of feature 006, Grok Build and OpenCode, which run inside Colmena;
-- Claude Code, which runs in its own console window with Colmena's hooks loaded. The console window is a **temporary measure**: feature 014 replaces it with a terminal panel inside the app, over a ConPTY in the core.
+- Claude Code, which runs in its own console window with Colmena's hooks loaded. The console window is a **temporary measure**: feature 014 (C-148) replaces it with a terminal panel inside the app, over a ConPTY in the core, and C-153 replaces the manual criterion C-90.
 
 The rules that matter most:
 - a task's slug is never reused in a repository, so stored history never mixes two tasks;
