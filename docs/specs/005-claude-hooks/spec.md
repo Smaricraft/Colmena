@@ -65,7 +65,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `c43_client_respects_deadline`, against a server that accepts but never reads;
     - `c43_client_sends_to_real_server`.
 
-- **C-44: Protocol.** Each connection speaks JSON Lines. The server reads with a bounded buffer: a line over 64 KiB is detected while reading, never after the whole line has been allocated, and it closes the connection.
+- **C-44: Protocol.** (Feature 008, C-156, amends this for `mcp` connections, and C-155 adds a request and response `call` to the C-43 client.) Each connection speaks JSON Lines. The server reads with a bounded buffer: a line over 64 KiB is detected while reading, never after the whole line has been allocated, and it closes the connection.
   - **Handshake:** the first line must be an `IpcHello`, complete within 1 second, or the connection is closed.
     - A different major version gets `IpcWelcome { ok: false, reason }`, then the connection is closed.
     - An `unknown` client gets the same answer: `ok: false`, then the connection is closed.

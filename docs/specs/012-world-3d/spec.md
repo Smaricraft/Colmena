@@ -166,10 +166,10 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 
 - **C-107: The building.** `WorldScene` takes `{ layout, flights, selectedId?, onSelect(id), reducedMotion }`. It holds the building, the characters (C-108) and the envelopes (C-109).
   - A floor slab, a mesh named `floor-main`, under all rooms.
-  - Each room is a group named `room-<id>` at its `x`, `z`, with a floor tile and low walls on two sides, so the inside stays visible from the camera. The lobby's floor tile has a different colour from task rooms.
-  - Each room has a label with its `label` text, using drei's `Html` inside a group named `label-<id>`. When a room has `overflow > 0`, the label also shows `+N`.
+  - Each room is a group named `room-<index>-<label>`, where `<index>` is its position in the layout's room list, at its `x`, `z`. The index keeps names unique, because a task named `lobby` has the same room id as the real lobby. The group has a floor tile and low walls on two sides, so the inside stays visible from the camera. The lobby's floor tile has a different colour from task rooms. The lobby is recognised by the layout's own lobby entry, never by its label, so a task labelled `Lobby` keeps the task colour.
+  - Each room has a label with its `label` text, using drei's `Html` inside a group named `label-<index>-<label>`. When a room has `overflow > 0`, the label also shows `+N`.
   - Lights: one ambient and one directional light. No shadows in v1.
-  - Tests mock drei with `vi.mock("@react-three/drei", ...)`, replacing `Html` with a plain group that renders its text as `userData.text`, because drei's `Html` needs a DOM root the test renderer does not have, and importing drei in jsdom is slow. Tests: `c107_floor_and_rooms` (one `room-<id>` per room, at its position), `c107_labels` (one `label-<id>` per room, with `+N` on overflow).
+  - Tests mock drei with `vi.mock("@react-three/drei", ...)`, replacing `Html` with a plain group that renders its text as `userData.text`, because drei's `Html` needs a DOM root the test renderer does not have, and importing drei in jsdom is slow. Tests: `c107_floor_and_rooms` (one `room-<index>-<label>` per room, at its position), `c107_labels` (one `label-<index>-<label>` per room, with `+N` on overflow).
 
 ### Characters and envelopes (T3)
 

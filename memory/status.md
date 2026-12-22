@@ -4,6 +4,11 @@ One line per event, newest first. Only the orchestrator writes it: each worker P
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-22 | claude (orchestrator) | Spec 008 (MCP switchboard; C-154 to C-169) and decision 0006: per-launch tokens, one level of delegation with caps and a pause toggle, cursor-based inbox, framing of relayed text; contracts, core and `colmena-mcp` (Claude), launcher and ACP `mcpServers` (Grok Build), app (Cursor), e2e (OpenCode). Spec 012 C-107 room names amended. Merged spec 014 (#81), #73, #75, #82, #87. Issues #84 (014-T4) and #48, #74, #77 to #80 reassigned to idle day agents. |
+| 2026-12-22 | grokbuild | Branch `grokbuild/first-run-ui` (#74): `FirstRunWizard` and `DisconnectDialog` in `@colmena/office` (C-127, C-128). |
+| 2026-12-22 | grokbuild | Branch `grokbuild/world-characters` (#78): world characters and envelopes in `@colmena/world` (C-108, C-109). |
+| 2026-12-22 | cursor | Branch `cursor/spec-panel` (#65): `SpecPanel` in `@colmena/office` (C-116). |
+| 2026-12-22 | grokbuild | Branch `grokbuild/office-agent-panel` (#63): `AgentPanel` in `@colmena/office` (C-99, C-100). |
 | 2026-12-22 | claude (orchestrator) | Spec 014 (in-app terminal, chat and diff; C-135 to C-153) and decision 0005 (ConPTY via `portable-pty` plus a Job Object): PTY manager and diff in the core (Claude), Claude Code command (Grok Build), terminal, chat and diff components (Grok Bot), wiring split T5a/T5b (Cursor), e2e (OpenCode); C-153 replaces C-90. Merged #69, #72, #76. Issues #77 to #79 (012-T2 to T4) and #80 (010-T2) for Grok Bot. |
 | 2026-12-22 | grokbuild | Branch `grokbuild/office-alerts-model` (#70): order tree and alerts as pure functions in `@colmena/office` (C-119 to C-122). |
 | 2026-12-22 | cursor | Branch `cursor/world-model` (#57): `@colmena/world` layout, flights, sample data and placeholders (C-103 to C-105). |
