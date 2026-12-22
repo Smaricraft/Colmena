@@ -49,6 +49,20 @@ export { SpecPanel, type SpecPanelProps } from "./components/SpecPanel.tsx";
 export { OrderTree, type OrderTreeProps } from "./components/OrderTree.tsx";
 export { AlertsPanel, type AlertsPanelProps } from "./components/AlertsPanel.tsx";
 export { AlertBadge, type AlertBadgeProps } from "./components/AlertBadge.tsx";
+export {
+  FirstRunWizard,
+  type AgentInfo,
+  type FirstRunWizardProps,
+  type ProjectCheck,
+  type WizardMode,
+} from "./components/FirstRunWizard.tsx";
+export {
+  DisconnectDialog,
+  type DisconnectDialogProps,
+  type DisconnectOptions,
+  type DisconnectResult,
+  type DisconnectTask,
+} from "./components/DisconnectDialog.tsx";
 
 export type {
   SpecCriterion,
