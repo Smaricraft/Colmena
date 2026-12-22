@@ -110,6 +110,18 @@ describe("c92_labels_and_groups", () => {
   it("unknown kind falls back to Other agent", () => {
     expect(agentKindLabel("new_bot")).toBe("Other agent");
   });
+
+  it("prototype keys on activity maps are not treated as activities", () => {
+    expect(stateGroup("constructor")).toBe("idle");
+    expect(activityLabel("constructor")).toBe("constructor");
+    expect(stateGroup("toString")).toBe("idle");
+    expect(activityLabel("toString")).toBe("toString");
+  });
+
+  it("prototype keys on kind maps are not treated as kinds", () => {
+    expect(agentKindLabel("constructor")).toBe("Other agent");
+    expect(agentKindLabel("toString")).toBe("Other agent");
+  });
 });
 
 describe("c92_parse_time", () => {

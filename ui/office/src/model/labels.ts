@@ -35,21 +35,21 @@ const AGENT_KIND_LABELS: Record<OfficeAgentKind, string> = {
 };
 
 export function stateGroup(activity: OfficeActivity | string): OfficeStateGroup {
-  if (activity in ACTIVITY_TO_GROUP) {
+  if (Object.hasOwn(ACTIVITY_TO_GROUP, activity)) {
     return ACTIVITY_TO_GROUP[activity as OfficeActivity];
   }
   return "idle";
 }
 
 export function activityLabel(activity: OfficeActivity | string): string {
-  if (activity in ACTIVITY_LABELS) {
+  if (Object.hasOwn(ACTIVITY_LABELS, activity)) {
     return ACTIVITY_LABELS[activity as OfficeActivity];
   }
   return activity;
 }
 
 export function agentKindLabel(kind: OfficeAgentKind | string): string {
-  if (kind in AGENT_KIND_LABELS) {
+  if (Object.hasOwn(AGENT_KIND_LABELS, kind)) {
     return AGENT_KIND_LABELS[kind as OfficeAgentKind];
   }
   return "Other agent";
