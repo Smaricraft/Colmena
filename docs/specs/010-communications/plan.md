@@ -18,10 +18,11 @@ tests/e2e/         c126 (C-126)
 
 ## Building the tree safely
 
-1. Index messages by id, keeping the first of any duplicate.
-2. For each message, walk `reply_to` upwards with a visited set and a depth counter. Stop at an unknown id, a self-reply, a repeated id (cycle) or depth 16; in each of those cases the message's own link is not used and it becomes a root.
-3. Attach children, then sort every level by time and id.
-4. Work out states bottom-up, so "has a delivery descendant" is a single pass.
+1. Drop bad times, sort by `(time, id)`, drop duplicate ids, then keep the most recent 2,000 (C-120).
+2. Index the kept messages by id.
+3. In `(time, id)` order, decide each message's parent once: accept its `reply_to` only if the parent is kept, is not itself, creates no cycle in the parent map so far, and keeps the depth at 16 or less. Checking a cycle is a walk up the parent map, at most 16 steps.
+4. Attach children, then sort every level by `(time, id)`.
+5. Work out states bottom-up, so "has a delivery descendant" is a single pass.
 
 This is O(n · 16) at worst, with n at most 2,000.
 
