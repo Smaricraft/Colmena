@@ -41,6 +41,16 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 ## Answered and decided
 
+### D-08: spec 009, and the terminal moves to a new feature 014 (decided, please confirm, 2026-12-22)
+
+- **Refers to:** spec 009 (2D office), the PR that adds it.
+- **Decisions:**
+  - the office components go in a new package, `@colmena/office` (`ui/office/`), and are presentational: they use their own view-model types with the same field names as the contracts, so Grok Bot can build them before #22 merges. Only the wiring task (Cursor) imports the contracts, with a compile-time check that the types still match;
+  - T1 to T4 go to Grok Bot. Only T1 gets the `grokbot` label at first, because Colmena Coder takes the oldest open issue and an issue stays open until its PR merges. T2 to T4 get the label after T1 merges;
+  - the in-app terminal, the agent chat and the diff move out of 009 into a new feature 014. The PRD gets a 014 row, US-04 now maps to 006, 009 and 014, and the v1 gate says that 014 is part of it. Feature 007's text now points at 014.
+- **How it was decided:** one round with the debater, which agreed once its points were taken in.
+- **For you:** the PRD change needs your approval. If you disagree, say so and the orchestrator reverts it.
+
 ### D-07: `grokbuild` issue label (decided, 2026-12-22)
 
 - **Refers to:** #46.

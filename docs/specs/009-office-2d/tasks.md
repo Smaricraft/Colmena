@@ -1,0 +1,18 @@
+# Feature 009: tasks
+
+| Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
+| --- | --- | --- | --- | --- | --- |
+| T1. Package, view model and pure functions | Grok Bot Coder (then `ui`) | `grokbot/feat-office-model` | `ui/office/` | C-91 to C-94 | — |
+| T2. Office shell and agent roster | Grok Bot Coder (then `ui`) | `grokbot/feat-office-roster` | `ui/office/src/components/` (`OfficeShell`, `AgentRoster`), `src/index.ts` | C-95, C-96 | T1 |
+| T3. Timeline | Grok Bot Coder (then `ui`) | `grokbot/feat-office-timeline` | `ui/office/src/components/` (`Timeline`, `TimelinePanel`), `src/index.ts` | C-97, C-98 | T1 |
+| T4. Agent panel | Grok Bot Coder (then `ui`) | `grokbot/feat-office-agent-panel` | `ui/office/src/components/` (`AgentPanel`), `src/index.ts` | C-99, C-100 | T1 |
+| T5. The office in the app | Cursor (`ui`; Composer or Grok only) | `cursor/office-in-app` | `apps/desktop/` | C-101 | T1 to T4, 002, 003 T2 |
+| T6. End-to-end office test | OpenCode (`tests` chain; Copilot skipped) | `opencode/e2e-office` | `tests/e2e/` | C-102 | T5 |
+
+## Notes
+
+- **Grok Bot gating.** Colmena Coder takes the oldest open `grokbot` issue, and an issue stays open until its PR is merged. So only T1 gets the `grokbot` label at first. The orchestrator adds the label to T2, T3 and T4 after T1 merges. Those three touch different files and can run on the same night or on following nights, in any order.
+- If Grok Bot has no quota, the `ui` chain applies: Cursor with Composer or Grok.
+- Every PR adds its exports to `src/index.ts` and its names to `c91_package_exports`. If two PRs conflict there, rebase on `master` and keep both.
+- T5 is the only task that imports the contracts.
+- OpenCode cannot push, so the orchestrator pushes `opencode/e2e-office`.
