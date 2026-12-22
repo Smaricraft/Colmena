@@ -1,6 +1,6 @@
 # Project status
 
-One line per event, newest first. The orchestrator writes it; agents add their own line when they finish a task.
+One line per event, newest first. Only the orchestrator writes it: each worker PR ends with a "Status line" in its description, and the orchestrator copies it here when it merges (decision D-10 in `memory/for-david.md`).
 
 | Date and time | Who | What |
 | --- | --- | --- |

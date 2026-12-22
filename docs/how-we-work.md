@@ -104,7 +104,7 @@ Orca lets you work with several agents, but it shows little of what each one is 
 
 AI agents do not remember past conversations, so the project keeps its memory in files:
 
-- `memory/status.md`: one line per event, newest first. It records who did what, and when.
+- `memory/status.md`: one line per event, newest first. It records who did what, and when. Only the orchestrator writes it, copying each worker's status line from the PR description when it merges, so parallel PRs never conflict on it.
 - `memory/quotas.md`: which agent is available and which has run out.
 - `docs/handoff.md` and `docs/decisions/`: the reasons behind the big choices.
 

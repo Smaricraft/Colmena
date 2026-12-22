@@ -105,7 +105,7 @@ pnpm --filter @colmena/e2e test:e2e
 1. It meets the criteria in its spec, and every criterion has a linked test.
 2. Lint and tests pass locally.
 3. It only touches its own folder (or explains why in the PR).
-4. It has added one line to `memory/status.md`.
+4. Its PR description ends with a **Status line**: one sentence on what was done, for `memory/status.md`. Workers do not edit `memory/status.md` themselves; the orchestrator copies the line there when it merges. This keeps parallel PRs from conflicting on that file.
 
 ## If you run out of quota or fail
 

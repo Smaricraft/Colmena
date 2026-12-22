@@ -12,5 +12,5 @@
 
 - **Order:** Grok Bot's Colmena Coder does one task per night, and it takes the oldest open `grokbot` issue (`agents/grok-bot.md`). The issues are created in the order T1, T2, T3, T4, so they run on consecutive nights. T4 is last because it needs the other three.
 - T1, T2 and T3 touch disjoint files, so if they ever run in parallel, for example on different agents, they do not conflict.
-- Each PR touches only its own files, plus one line in `memory/status.md`. If two PRs conflict there, rebase on `master` and keep both lines.
+- Each PR touches only its own files, and ends its description with a status line (AGENTS.md, definition of done).
 - After T4 merges, the orchestrator adds `colmena-spec check` to CI.
