@@ -43,7 +43,7 @@ Full profiles: `docs/specs/users/profiles.md`. User stories: `docs/specs/users/s
 
 ## Features (one spec per feature in `docs/specs/`)
 
-In build order. Specs so far: `001` to `007`, `009` and `011`; the rest are written as each one starts.
+In build order. Specs so far: `001` to `007`, `009`, `011` and `012`; the rest are written as each one starts.
 
 | Id | Feature | Spec | Stories |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ In build order. Specs so far: `001` to `007`, `009` and `011`; the rest are writ
 | 009 | 2D office: agents, timeline, agent panel | `docs/specs/009-office-2d/` | US-04, US-06 |
 | 010 | Communications panel and alerts | — | US-07, US-08 |
 | 011 | Spec panel and criteria traffic light | `docs/specs/011-spec-traffic-light/` | US-09, US-10, US-11 |
-| 012 | Simple 3D world | — | US-01, US-12 |
+| 012 | Simple 3D world | `docs/specs/012-world-3d/` | US-01, US-12 |
 | 013 | First-run assistant and reversible project connection | — | US-15 |
 | 014 | In-app terminal, agent chat and diff in the Agent panel | — | US-04 |
 
