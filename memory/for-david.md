@@ -12,6 +12,13 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 - **Open point:** it is not clear whether Colmena Security reviews open PR branches, or only `master`.
 - **Proposal:** after its run, Colmena Security, or David, posts a PR comment such as "Security review done at `<sha>`, no open findings". This holds no finding content. The orchestrator then merges pinned to that same SHA. It needs a change to `agents/grok-bot.md`, which David has to approve.
 
+### Q-05: Grok Bot's daytime runs (open, 2026-12-22)
+
+- **Refers to:** #16.
+- **What `agents/grok-bot.md` says:** it describes a night shift only.
+- **What happened:** on 2026-12-22 at 12:37 UTC, Grok Bot (signed "Cursor Agent") pushed to #16 in reaction to a PR comment.
+- **Question:** please confirm that Grok Bot also runs during the day, on PR comments, and from which tool. Then `agents/grok-bot.md` can be updated, and the orchestrator can plan around it.
+
 ### Q-03: stop worker PRs from editing `memory/status.md` (open, 2026-12-22)
 
 - **Refers to:** #16, #41, #42, #43, and most earlier PRs.
@@ -34,12 +41,12 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 - **Context:** #16 upgrades WebdriverIO to 10.2.0, which takes the alerts from 16 to 7. The 7 left are moderate, in dev-only e2e tooling, and need major-version jumps of transitive packages (`css-what`, `glob`, `minimatch`). Forcing those could break the e2e runner.
 - **Decision:** merge #16, write a short risk-acceptance note for the rest, and revisit the alerts when upstream ships fixes. This was agreed with the debater.
 
-### D-04: the orchestrator resolves one-line `status.md` conflicts on Grok Bot's PRs (decided, 2026-12-22)
+### D-04: who resolves conflicts on Grok Bot's PRs (decided, revised 2026-12-22)
 
-- **Refers to:** #16, #41, #42 and #43. The same was done for #20 (Antigravity).
-- **Decision:** Grok Bot only runs at night, so nobody else is on its branches during the day. The orchestrator merges `master` into them, with only the merge commit and the status line. It re-runs CI and the reviewer on the new head, then merges pinned to that head.
-- **Why:** AGENTS.md forbids two AIs on one branch at the same time, which is not the case here, and the alternative costs a day per conflict.
-- Comment on each PR explains this.
+- **Refers to:** #16, #41, #42 and #43.
+- **First decision:** the orchestrator assumed Grok Bot only runs at night, so it merged `master` into #16 itself, with only the merge commit and the status line. This follows the precedent of #20, from Antigravity.
+- **What happened next:** one minute later, Grok Bot pushed its own merge of `master` to #16. Its commits are signed "Cursor Agent". So Grok Bot also works during the day, and it reacts to PR comments.
+- **Revised decision:** the orchestrator no longer pushes to Grok Bot's branches. It asks for the change in a PR comment, so two agents are never on one branch, as AGENTS.md requires. CI and the reviewer then run on the new head before a pinned merge.
 
 ### D-03: the `debater` subagent (decided, 2026-12-22)
 
