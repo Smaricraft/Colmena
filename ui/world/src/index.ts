@@ -4,6 +4,7 @@ export type {
   PlacedAgent,
   Posture,
   Room,
+  RoomKind,
   SeenMessage,
   WorldAgent,
   WorldLayout,
