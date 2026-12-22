@@ -35,3 +35,6 @@ export {
   type TimelineMark,
   type TimelineRow,
 } from "./model/timeline.ts";
+
+export { AgentRoster, type AgentRosterProps } from "./components/AgentRoster.tsx";
+export { OfficeShell, type OfficeShellProps } from "./components/OfficeShell.tsx";
