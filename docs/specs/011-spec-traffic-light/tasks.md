@@ -2,10 +2,10 @@
 
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T1 (#ISSUE). Spec Kit reader | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-reader` | `spec/src/reader.rs`, `spec/tests/reader.rs`, `spec/tests/fixtures/reader/` | C-53 to C-56 | — |
-| T2 (#ISSUE). Test scanner and linker | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-links` | `spec/src/links.rs`, `spec/tests/links.rs`, `spec/tests/fixtures/links/` | C-57 to C-60 | — |
-| T3 (#ISSUE). Test results and traffic light | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-results` | `spec/src/results.rs`, `spec/tests/results.rs`, `spec/tests/fixtures/results/` | C-61 to C-64 | — |
-| T4 (#ISSUE). `colmena-spec check` | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-check` | `spec/src/main.rs`, `spec/src/lib.rs` (cleanup), `spec/Cargo.toml` (only a `tempfile` dev-dependency), `docs/specs/manual-criteria.md`, `spec/tests/check.rs` | C-65, C-66 | T1, T2, T3 |
+| T1 (#38). Spec Kit reader | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-reader` | `spec/src/reader.rs`, `spec/tests/reader.rs`, `spec/tests/fixtures/reader/` | C-53 to C-56 | — |
+| T2 (#39). Test scanner and linker | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-links` | `spec/src/links.rs`, `spec/tests/links.rs`, `spec/tests/fixtures/links/` | C-57 to C-60 | — |
+| T3 (#40). Test results and traffic light | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-results` | `spec/src/results.rs`, `spec/tests/results.rs`, `spec/tests/fixtures/results/` | C-61 to C-64 | — |
+| T4 (#47). `colmena-spec check` | Grok Bot Coder (then `general_code`) | `grokbot/feat-spec-check` | `spec/src/main.rs`, `spec/src/lib.rs` (cleanup), `spec/Cargo.toml` (only a `tempfile` dev-dependency), `docs/specs/manual-criteria.md`, `spec/tests/check.rs` | C-65, C-66 | T1, T2, T3 |
 | T5. Spec panel in the UI (not written yet) | Cursor (`ui`) | — | `ui/office/` | — | 009 |
 
 ## Notes
