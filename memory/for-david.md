@@ -7,7 +7,7 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 ### Q-04: Colmena Security's review of the core and contracts PRs (open, 2026-12-22)
 
 - **Refers to:** #22 (contracts v1), #28 (event bus), #30 (worktree manager).
-- **Question:** please confirm Colmena Security's review state for each PR at the head commit that will be merged. The heads are listed in each PR's latest orchestrator comment, after today's merge of master.
+- **Question:** please confirm Colmena Security's review state for each PR at the head commit that will be merged. The orchestrator will post the exact head SHA on each PR, once its worker has merged today's `master` and the reviewer has re-checked it.
 - **Why it blocks:** AGENTS.md says these PRs are not ready until Grok Bot's findings are answered. The findings are private, so the orchestrator cannot check them.
 - **Open point:** it is not clear whether Colmena Security reviews open PR branches, or only `master`.
 - **Proposal:** after its run, Colmena Security, or David, posts a PR comment such as "Security review done at `<sha>`, no open findings". This holds no finding content. The orchestrator then merges pinned to that same SHA. It needs a change to `agents/grok-bot.md`, which David has to approve.
@@ -21,12 +21,12 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 ### Q-03: stop worker PRs from editing `memory/status.md` (open, 2026-12-22)
 
-- **Refers to:** #16, #41, #42, #43, and most earlier PRs.
-- **Problem:** every PR adds a line at the top of `memory/status.md`. Once one merges, the others conflict on that line. Grok Bot can only fix its PRs at night, so its PRs wait a day for a one-line conflict.
+- **Refers to:** #16, #20, #22 and #32. Each of these needed a new merge of `master` only because of this file. #41, #42 and #43 each add a line too, so they will conflict once the first of them merges.
+- **Problem:** every PR adds a line at the top of `memory/status.md`. Once one PR merges, the others conflict on that line, and each conflict costs a merge, a CI run and a new review.
 - **Proposal:** workers put their status line in the PR description, and the orchestrator adds it to `memory/status.md` when it merges.
 - **Needs approval:** this changes point 4 of the Definition of done in AGENTS.md, so David has to approve it.
 
-### Q-02: how many tasks Colmena Coder does per night (open, 2026-12-21)
+### Q-02: how many tasks Colmena Coder does per night (open, 2026-12-22)
 
 - **Refers to:** #38, #39 and #40, spec 011.
 - **What `agents/grok-bot.md` says:** Coder does one task per run.
@@ -39,7 +39,7 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 - **Refers to:** #16.
 - **Context:** #16 upgrades WebdriverIO to 10.2.0, which takes the alerts from 16 to 7. The 7 left are moderate, in dev-only e2e tooling, and need major-version jumps of transitive packages (`css-what`, `glob`, `minimatch`). Forcing those could break the e2e runner.
-- **Decision:** merge #16, write a short risk-acceptance note for the rest, and revisit the alerts when upstream ships fixes. This was agreed with the debater.
+- **Decision:** merge #16, write a short risk-acceptance note for the rest, and revisit the alerts when upstream ships fixes.
 
 ### D-04: who resolves conflicts on Grok Bot's PRs (decided, revised 2026-12-22)
 
@@ -51,7 +51,7 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 ### D-03: the `debater` subagent (decided, 2026-12-22)
 
 - **Refers to:** #44.
-- **Decision:** David asked for a debater. It critiques the orchestrator's plans and steps, for at most three rounds, and never writes code. It only reads files.
+- **Decision:** David asked for a debater. It critiques the orchestrator's plans and steps, and never writes code. Its tools are read-only (`Read`, `Grep` and `Glob`), as set in `.claude/agents/debater.md`. `CLAUDE.md` caps each debate at three rounds.
 
 ### D-02: Dependabot security updates disabled, alerts kept (answered, 2026-12-21)
 
