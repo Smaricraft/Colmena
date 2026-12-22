@@ -41,6 +41,17 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 ## Answered and decided
 
+### D-09: spec 012, the 3D world (decided, 2026-12-22)
+
+- **Refers to:** spec 012, the PR that adds it.
+- **Decisions:**
+  - a separate package, `@colmena/world` (`ui/world/`), with no dependency on the office, so Grok Bot can build both in parallel, and the app loads three.js only when the world is first shown;
+  - v1 has one floor, the open repository. Each task is a room, agents with no task stand in the lobby, and a subagent goes to its parent's room;
+  - fixed isometric camera, no orbit controls. The agent list next to the world is always visible, so the app works without WebGL and the e2e test does not need it;
+  - the "how many agents" question from the vision becomes a manual check: 30 sample agents at 30 fps or more on your laptop (C-114).
+- **How it was decided:** one round with the debater, which agreed once its points were taken in.
+- **For you:** nothing to approve. When the world lands, C-114 needs you to open the app with `?sample=30&debug` for a minute.
+
 ### D-08: spec 009, and the terminal moves to a new feature 014 (decided, please confirm, 2026-12-22)
 
 - **Refers to:** spec 009 (2D office), the PR that adds it.
