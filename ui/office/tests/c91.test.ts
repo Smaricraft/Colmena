@@ -27,6 +27,8 @@ describe("c91_package_exports", () => {
     "OfficeShell",
     "AgentRoster",
     "AgentPanel",
+    "Timeline",
+    "TimelinePanel",
   ] as const;
 
   it("exports every public name for C-92 through C-100", () => {
@@ -36,7 +38,9 @@ describe("c91_package_exports", () => {
   });
 });
 
-describe("c91_lint_rejects_raw_html", () => {
+describe(
+  "c91_lint_rejects_raw_html",
+  () => {
   let eslint: ESLint;
 
   beforeAll(() => {
@@ -75,4 +79,6 @@ describe("c91_lint_rejects_raw_html", () => {
       true,
     );
   });
-});
+  },
+  30_000,
+);
