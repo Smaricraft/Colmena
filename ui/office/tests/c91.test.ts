@@ -26,9 +26,11 @@ describe("c91_package_exports", () => {
     "layoutTimeline",
     "OfficeShell",
     "AgentRoster",
+    "Timeline",
+    "TimelinePanel",
   ] as const;
 
-  it("exports every public name for C-92 through C-96", () => {
+  it("exports every public name for C-92 through C-98", () => {
     for (const name of required) {
       expect(office).toHaveProperty(name);
     }
