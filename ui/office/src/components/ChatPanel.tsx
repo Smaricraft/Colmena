@@ -44,14 +44,6 @@ export function ChatPanel({
     setDraft("");
   }
 
-  if (disabledReason) {
-    return (
-      <div className="colmena-office-chat-panel" data-testid="chat-panel">
-        <p className="colmena-office-chat-disabled">{disabledReason}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="colmena-office-chat-panel" data-testid="chat-panel">
       <ul className="colmena-office-chat-turns">
@@ -76,6 +68,10 @@ export function ChatPanel({
       </ul>
 
       <div className="colmena-office-chat-compose">
+        {disabledReason ? (
+          <p className="colmena-office-chat-disabled">{disabledReason}</p>
+        ) : (
+          <>
         <textarea
           className="colmena-office-chat-input"
           value={draft}
@@ -98,6 +94,8 @@ export function ChatPanel({
             Prompt is too long ({draft.length} / {PROMPT_MAX}).
           </p>
         ) : null}
+          </>
+        )}
       </div>
     </div>
   );

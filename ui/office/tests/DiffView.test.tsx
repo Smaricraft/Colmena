@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { parseUnifiedDiff } from "../src/model/diff.ts";
 import { DiffView } from "../src/components/DiffView.tsx";
 
 describe("c145_view_states", () => {
@@ -71,6 +72,36 @@ describe("c145_view_states", () => {
 
     await user.click(screen.getByRole("button", { name: "Refresh" }));
     expect(onRefresh).toHaveBeenCalled();
+  });
+});
+
+describe("c145_cut_marker_visible", () => {
+  it("renders the Diff cut here marker on the last parsed file", () => {
+    let text = "";
+    for (let i = 0; i < 510; i += 1) {
+      text += `diff --git a/f${i}.txt b/f${i}.txt
+--- a/f${i}.txt
++++ b/f${i}.txt
+@@ -1 +1 @@
++x
+`;
+    }
+    const parsed = parseUnifiedDiff(text);
+    render(
+      <DiffView
+        files={parsed.map((f) => ({
+          path: f.path,
+          added: 1,
+          removed: 0,
+          binary: false,
+        }))}
+        text={text}
+        untracked={[]}
+        truncated
+        onRefresh={() => {}}
+      />,
+    );
+    expect(screen.getByText("Diff cut here")).toBeInTheDocument();
   });
 });
 

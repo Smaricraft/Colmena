@@ -19,36 +19,69 @@ const MAX_FILES = 500;
 const MAX_LINES = 20_000;
 const CUT_META = "Diff cut here";
 
+function appendUtf8(bytes: number[], text: string) {
+  const encoded = new TextEncoder().encode(text);
+  for (const byte of encoded) {
+    bytes.push(byte);
+  }
+}
+
 function unquoteGitPath(quoted: string): string {
   if (!quoted.startsWith('"') || !quoted.endsWith('"')) {
     return quoted;
   }
   const inner = quoted.slice(1, -1);
-  let out = "";
+  const bytes: number[] = [];
   for (let i = 0; i < inner.length; i += 1) {
     const ch = inner[i];
     if (ch === "\\" && i + 1 < inner.length) {
       const next = inner[i + 1];
       if (next === "n") {
-        out += "\n";
+        bytes.push(0x0a);
         i += 1;
       } else if (next === "t") {
-        out += "\t";
+        bytes.push(0x09);
         i += 1;
       } else if (next === "r") {
-        out += "\r";
+        bytes.push(0x0d);
+        i += 1;
+      } else if (next === "a") {
+        bytes.push(0x07);
+        i += 1;
+      } else if (next === "b") {
+        bytes.push(0x08);
+        i += 1;
+      } else if (next === "f") {
+        bytes.push(0x0c);
+        i += 1;
+      } else if (next === "v") {
+        bytes.push(0x0b);
         i += 1;
       } else if (next === "\\" || next === '"') {
-        out += next;
+        bytes.push(next.charCodeAt(0));
         i += 1;
+      } else if (next >= "0" && next <= "7") {
+        let oct = next;
+        let j = i + 2;
+        while (
+          j < inner.length &&
+          j < i + 4 &&
+          inner[j] >= "0" &&
+          inner[j] <= "7"
+        ) {
+          oct += inner[j];
+          j += 1;
+        }
+        bytes.push(parseInt(oct, 8) & 0xff);
+        i = j - 1;
       } else {
-        out += ch;
+        appendUtf8(bytes, ch);
       }
     } else {
-      out += ch;
+      appendUtf8(bytes, ch);
     }
   }
-  return out;
+  return new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
 }
 
 function stripPrefix(side: string): string {
@@ -81,9 +114,11 @@ function readGitPathToken(line: string, start: number): { path: string; next: nu
     }
     return null;
   }
-  const space = line.indexOf(" ", start);
-  const end = space === -1 ? line.length : space;
-  return { path: line.slice(start, end), next: end };
+  const bMarker = line.indexOf(" b/", start);
+  if (bMarker === -1) {
+    return { path: line.slice(start), next: line.length };
+  }
+  return { path: line.slice(start, bMarker), next: bMarker };
 }
 
 function pathFromGitLine(line: string): string | undefined {
@@ -130,6 +165,19 @@ function pathFromDiffGit(line: string): string | undefined {
   return stripPrefix(normalized);
 }
 
+function appendCutMarker(files: DiffFileView[]) {
+  const last = files.at(-1);
+  if (!last) {
+    return;
+  }
+  const cutLine: DiffLine = { kind: "meta", text: CUT_META };
+  const hunk = last.hunks.at(-1) ?? { header: "", lines: [] };
+  if (!last.hunks.includes(hunk)) {
+    last.hunks.push(hunk);
+  }
+  hunk.lines.push(cutLine);
+}
+
 export function parseUnifiedDiff(text: string): DiffFileView[] {
   try {
     const rawLines = text.split("\n");
@@ -143,12 +191,14 @@ export function parseUnifiedDiff(text: string): DiffFileView[] {
       pendingOldPath: string | undefined;
       pendingNewPath: string | undefined;
       pendingGitPath: string | undefined;
+      inFilePreamble: boolean;
     } = {
       activeFile: null,
       hunk: null,
       pendingOldPath: undefined,
       pendingNewPath: undefined,
       pendingGitPath: undefined,
+      inFilePreamble: true,
     };
 
     function flushFile() {
@@ -161,6 +211,7 @@ export function parseUnifiedDiff(text: string): DiffFileView[] {
       state.pendingOldPath = undefined;
       state.pendingNewPath = undefined;
       state.pendingGitPath = undefined;
+      state.inFilePreamble = true;
     }
 
     function ensureFile(path: string) {
@@ -171,6 +222,7 @@ export function parseUnifiedDiff(text: string): DiffFileView[] {
       flushFile();
       state.activeFile = { path, hunks: [] };
       state.hunk = null;
+      state.inFilePreamble = true;
       return true;
     }
 
@@ -204,26 +256,34 @@ export function parseUnifiedDiff(text: string): DiffFileView[] {
         continue;
       }
       if (line.startsWith("--- ")) {
-        state.pendingOldPath = pathFromGitLine(line);
-        if (
-          state.activeFile &&
-          state.pendingOldPath &&
-          state.pendingNewPath === undefined
-        ) {
-          state.activeFile.path = state.pendingOldPath;
+        if (state.inFilePreamble) {
+          state.pendingOldPath = pathFromGitLine(line);
+          if (
+            state.activeFile &&
+            state.pendingOldPath &&
+            state.pendingNewPath === undefined
+          ) {
+            state.activeFile.path = state.pendingOldPath;
+          }
+        } else {
+          pushLine("del", line);
         }
         continue;
       }
       if (line.startsWith("+++ ")) {
-        state.pendingNewPath = pathFromGitLine(line);
-        if (state.activeFile) {
-          if (state.pendingNewPath) {
-            state.activeFile.path = state.pendingNewPath;
-          } else if (state.pendingOldPath) {
-            state.activeFile.path = state.pendingOldPath;
-          } else if (state.pendingGitPath) {
-            state.activeFile.path = state.pendingGitPath;
+        if (state.inFilePreamble) {
+          state.pendingNewPath = pathFromGitLine(line);
+          if (state.activeFile) {
+            if (state.pendingNewPath) {
+              state.activeFile.path = state.pendingNewPath;
+            } else if (state.pendingOldPath) {
+              state.activeFile.path = state.pendingOldPath;
+            } else if (state.pendingGitPath) {
+              state.activeFile.path = state.pendingGitPath;
+            }
           }
+        } else {
+          pushLine("add", line);
         }
         continue;
       }
@@ -240,6 +300,7 @@ export function parseUnifiedDiff(text: string): DiffFileView[] {
             break;
           }
         }
+        state.inFilePreamble = false;
         state.hunk = { header: line, lines: [] };
         state.activeFile!.hunks.push(state.hunk);
         continue;
@@ -277,22 +338,7 @@ export function parseUnifiedDiff(text: string): DiffFileView[] {
     flushFile();
 
     if (cut) {
-      const cutLine: DiffLine = { kind: "meta", text: CUT_META };
-      if (files.length < MAX_FILES) {
-        files.push({
-          path: "",
-          hunks: [{ header: "", lines: [cutLine] }],
-        });
-      } else {
-        const last = files.at(-1);
-        if (last) {
-          const hunk = last.hunks.at(-1) ?? { header: "", lines: [] };
-          if (!last.hunks.includes(hunk)) {
-            last.hunks.push(hunk);
-          }
-          hunk.lines.push(cutLine);
-        }
-      }
+      appendCutMarker(files);
     }
 
     return files;

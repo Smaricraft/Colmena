@@ -57,6 +57,48 @@ describe("c145_parse_quoted_path", () => {
     const files = parseUnifiedDiff(text);
     expect(files[0].path).toBe("quote me.txt");
   });
+
+  it("decodes bell, backspace and octal bytes in quoted paths", () => {
+    const text = `diff --git "a/beep\\a.txt" "b/beep\\a.txt"
+--- "a/beep\\a.txt"
++++ "b/beep\\a.txt"
+@@ -1 +1 @@
+ x
+`;
+    const files = parseUnifiedDiff(text);
+    expect(files[0].path).toBe("beep\u0007.txt");
+  });
+});
+
+describe("c145_parse_spaced_path", () => {
+  it("parses diff --git lines with spaces in the path", () => {
+    const text = `diff --git a/foo bar.txt b/foo bar.txt
+--- a/foo bar.txt
++++ b/foo bar.txt
+@@ -1 +1 @@
+ x
+`;
+    const files = parseUnifiedDiff(text);
+    expect(files[0].path).toBe("foo bar.txt");
+  });
+});
+
+describe("c145_parse_hunk_minus_line", () => {
+  it("keeps a removed line that starts with --- inside a hunk", () => {
+    const text = `diff --git a/x.txt b/x.txt
+--- a/x.txt
++++ b/x.txt
+@@ -1,2 +1,1 @@
+ line
+--- not a header
+`;
+    const files = parseUnifiedDiff(text);
+    const kinds = files[0].hunks[0].lines.map((l) => l.kind);
+    expect(kinds).toContain("del");
+    expect(files[0].hunks[0].lines.some((l) => l.text === "--- not a header")).toBe(
+      true,
+    );
+  });
 });
 
 describe("c145_parse_caps", () => {
@@ -72,13 +114,13 @@ describe("c145_parse_caps", () => {
     }
     const files = parseUnifiedDiff(text);
     expect(files.length).toBeLessThanOrEqual(501);
-    expect(
-      files.some((f) =>
-        f.hunks.some((h) =>
-          h.lines.some((l) => l.text === "Diff cut here"),
-        ),
+    const withMarker = files.find((f) =>
+      f.hunks.some((h) =>
+        h.lines.some((l) => l.text === "Diff cut here"),
       ),
-    ).toBe(true);
+    );
+    expect(withMarker).toBeDefined();
+    expect(withMarker!.path).not.toBe("");
   });
 });
 

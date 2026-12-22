@@ -61,8 +61,18 @@ export function TerminalView({
   const hostRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
-  const writeProp = useRef(write);
-  writeProp.current = write;
+  const writeRef = useRef(write);
+  const onResizeRef = useRef(onResize);
+  const exitedRef = useRef(exited);
+  const subscribeRef = useRef(subscribe);
+  const replayPendingRef = useRef(0);
+
+  writeRef.current = write;
+  onResizeRef.current = onResize;
+  exitedRef.current = exited;
+  subscribeRef.current = subscribe;
+
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -70,21 +80,71 @@ export function TerminalView({
       return;
     }
 
-    const terminal = new Terminal({ allowProposedApi: false });
-    const fitAddon = new FitAddon();
-    terminal.loadAddon(fitAddon);
-    terminal.open(host);
-    terminalRef.current = terminal;
-    fitRef.current = fitAddon;
+    if (!terminalRef.current) {
+      const terminal = new Terminal({ allowProposedApi: false });
+      const fitAddon = new FitAddon();
+      terminal.loadAddon(fitAddon);
+      terminal.open(host);
+      terminalRef.current = terminal;
+      fitRef.current = fitAddon;
+
+      terminal.onData((data) => {
+        if (exitedRef.current || replayPendingRef.current > 0) {
+          return;
+        }
+        sendPaste((chunk) => writeRef.current(chunk), data);
+      });
+
+      terminal.onBinary((data) => {
+        if (exitedRef.current || replayPendingRef.current > 0) {
+          return;
+        }
+        writeRef.current(data);
+      });
+
+      let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+
+      function measureAndResize() {
+        fitAddon.fit();
+        const dims = fitAddon.proposeDimensions() ?? {
+          cols: terminal.cols,
+          rows: terminal.rows,
+        };
+        const clamped = clampSize(dims.cols, dims.rows);
+        terminal.resize(clamped.cols, clamped.rows);
+        onResizeRef.current(clamped.cols, clamped.rows);
+      }
+
+      function scheduleResize() {
+        if (resizeTimer) {
+          clearTimeout(resizeTimer);
+        }
+        resizeTimer = setTimeout(measureAndResize, RESIZE_DEBOUNCE_MS);
+      }
+
+      scheduleResize();
+      const observer = new ResizeObserver(scheduleResize);
+      observer.observe(host);
+      resizeCleanupRef.current = () => {
+        observer.disconnect();
+        if (resizeTimer) {
+          clearTimeout(resizeTimer);
+        }
+      };
+    }
+
+    const terminal = terminalRef.current;
+    if (!terminal) {
+      return;
+    }
 
     let pendingBytes = 0;
     let queueBytes = 0;
     const queue: Array<{ bytes: Uint8Array; replay: boolean }> = [];
-    let replayWriting = false;
     let unsub: (() => void) | null = null;
 
     const onReset = () => {
-      terminal.clear();
+      terminal.reset();
     };
 
     function flushQueue() {
@@ -99,12 +159,14 @@ export function TerminalView({
     }
 
     function writeChunk(bytes: Uint8Array, replay: boolean) {
-      replayWriting = replay;
+      if (replay) {
+        replayPendingRef.current += 1;
+      }
       pendingBytes += bytes.byteLength;
       terminal.write(bytes, () => {
         pendingBytes = Math.max(0, pendingBytes - bytes.byteLength);
         if (replay) {
-          replayWriting = false;
+          replayPendingRef.current = Math.max(0, replayPendingRef.current - 1);
         }
         flushQueue();
       });
@@ -117,67 +179,34 @@ export function TerminalView({
         if (queueBytes > QUEUE_CAP) {
           queue.length = 0;
           queueBytes = 0;
+          pendingBytes = 0;
+          replayPendingRef.current = 0;
           onReset();
           unsub?.();
-          unsub = subscribe(handleChunk, onReset);
+          unsub = subscribeRef.current(handleChunk, onReset);
         }
         return;
       }
       writeChunk(bytes, replay);
     }
 
-    unsub = subscribe(handleChunk, onReset);
-
-    const onData = (data: string) => {
-      if (exited || replayWriting) {
-        return;
-      }
-      sendPaste((chunk) => writeProp.current(chunk), data);
-    };
-
-    terminal.onData(onData);
-    terminal.onBinary((data) => {
-      if (exited || replayWriting) {
-        return;
-      }
-      writeProp.current(data);
-    });
-
-    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-
-    function measureAndResize() {
-      fitAddon.fit();
-      const dims = fitAddon.proposeDimensions() ?? {
-        cols: terminal.cols,
-        rows: terminal.rows,
-      };
-      const clamped = clampSize(dims.cols, dims.rows);
-      terminal.resize(clamped.cols, clamped.rows);
-      onResize(clamped.cols, clamped.rows);
-    }
-
-    function scheduleResize() {
-      if (resizeTimer) {
-        clearTimeout(resizeTimer);
-      }
-      resizeTimer = setTimeout(measureAndResize, RESIZE_DEBOUNCE_MS);
-    }
-
-    scheduleResize();
-    const observer = new ResizeObserver(scheduleResize);
-    observer.observe(host);
+    unsub = subscribeRef.current(handleChunk, onReset);
 
     return () => {
-      observer.disconnect();
-      if (resizeTimer) {
-        clearTimeout(resizeTimer);
-      }
       unsub?.();
-      terminal.dispose();
+    };
+  }, [subscribe]);
+
+  useEffect(
+    () => () => {
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
+      terminalRef.current?.dispose();
       terminalRef.current = null;
       fitRef.current = null;
-    };
-  }, [subscribe, onResize, exited]);
+    },
+    [],
+  );
 
   const exitLine =
     exited === undefined

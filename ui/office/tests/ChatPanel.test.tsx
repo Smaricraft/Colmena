@@ -72,10 +72,10 @@ describe("c144_cancel_only_when_busy", () => {
 });
 
 describe("c144_disabled_reason", () => {
-  it("replaces the compose area with the disabled reason", () => {
+  it("replaces the compose area with the disabled reason but keeps turns", () => {
     render(
       <ChatPanel
-        turns={[]}
+        turns={[{ id: "1", prompt: "Hi", reply: "There" }]}
         busy={false}
         onSend={() => {}}
         onCancel={() => {}}
@@ -83,6 +83,8 @@ describe("c144_disabled_reason", () => {
       />,
     );
     expect(screen.getByText("Session ended")).toBeInTheDocument();
+    expect(screen.getByText("Hi")).toBeInTheDocument();
+    expect(screen.getByText("There")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 });

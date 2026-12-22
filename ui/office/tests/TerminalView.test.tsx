@@ -6,7 +6,10 @@ type SubscribeFn = Parameters<typeof TerminalView>[0]["subscribe"];
 
 const writes: Array<{ data: string | Uint8Array; replay: boolean }> = [];
 const loadedAddons: string[] = [];
+let terminalConstructCount = 0;
 let onDataHandler: ((data: string) => void) | null = null;
+let onBinaryHandler: ((data: string) => void) | null = null;
+let resetCallCount = 0;
 
 vi.mock("@xterm/addon-fit", () => ({
   FitAddon: class FitAddon {
@@ -26,6 +29,7 @@ vi.mock("@xterm/xterm", () => ({
     rows = 24;
     constructor() {
       loadedAddons.push("Terminal");
+      terminalConstructCount += 1;
     }
     loadAddon() {}
     open() {}
@@ -38,14 +42,14 @@ vi.mock("@xterm/xterm", () => ({
       }
       if (callback) {
         if (holdWriteCallback) {
-          releaseWriteCallback = () => {
-            pendingBytes = Math.max(
-              0,
-              pendingBytes -
-                (typeof data === "string" ? data.length : data.byteLength),
-            );
+          const len =
+            typeof data === "string" ? data.length : data.byteLength;
+          heldWriteCallbacks.push(() => {
+            pendingBytes = Math.max(0, pendingBytes - len);
             callback();
-            releaseWriteCallback = null;
+          });
+          releaseWriteCallback = () => {
+            heldWriteCallbacks.shift()?.();
           };
         } else {
           const len =
@@ -55,7 +59,9 @@ vi.mock("@xterm/xterm", () => ({
         }
       }
     }
-    clear() {}
+  reset() {
+      resetCallCount += 1;
+    }
     resize(cols: number, rows: number) {
       this.cols = cols;
       this.rows = rows;
@@ -63,13 +69,16 @@ vi.mock("@xterm/xterm", () => ({
     onData(handler: (data: string) => void) {
       onDataHandler = handler;
     }
-    onBinary() {}
+    onBinary(handler: (data: string) => void) {
+      onBinaryHandler = handler;
+    }
     dispose() {}
   },
 }));
 
 let pendingBytes = 0;
 let holdWriteCallback = false;
+let heldWriteCallbacks: Array<() => void> = [];
 let releaseWriteCallback: (() => void) | null = null;
 
 beforeEach(() => {
@@ -77,7 +86,11 @@ beforeEach(() => {
   loadedAddons.length = 0;
   pendingBytes = 0;
   onDataHandler = null;
+  onBinaryHandler = null;
+  terminalConstructCount = 0;
+  resetCallCount = 0;
   holdWriteCallback = false;
+  heldWriteCallbacks = [];
   releaseWriteCallback = null;
   globalThis.ResizeObserver = class ResizeObserver {
     observe() {}
@@ -221,6 +234,52 @@ describe("c143_exit_line", () => {
       />,
     );
     expect(screen.getByText("Process ended")).toBeInTheDocument();
+  });
+});
+
+describe("c143_replay_pending_counter", () => {
+  it("drops onBinary while replay writes are still pending", async () => {
+    const { subscribe, write } = mountView();
+    await waitFor(() => expect(subscribe).toHaveBeenCalled());
+
+    holdWriteCallback = true;
+    subscribe.onChunk!(new TextEncoder().encode("one"), true);
+    subscribe.onChunk!(new TextEncoder().encode("two"), true);
+    onBinaryHandler?.("bin");
+    expect(write).not.toHaveBeenCalled();
+    while (heldWriteCallbacks.length > 0) {
+      heldWriteCallbacks.shift()?.();
+    }
+    onBinaryHandler?.("ok");
+    expect(write).toHaveBeenCalledWith("ok");
+  });
+});
+
+describe("c143_terminal_singleton", () => {
+  it("does not construct a second Terminal when props change", async () => {
+    const { rerender, write } = mountView();
+    await waitFor(() => expect(terminalConstructCount).toBe(1));
+    rerender(
+      <TerminalView
+        subscribe={vi.fn(() => () => {})}
+        write={write}
+        onResize={() => {}}
+        exited={{ code: 1 }}
+      />,
+    );
+    expect(terminalConstructCount).toBe(1);
+  });
+});
+
+describe("c143_reset_uses_terminal_reset", () => {
+  it("calls reset when the subscription overflow path fires", async () => {
+    const { subscribe } = mountView();
+    await waitFor(() => expect(subscribe).toHaveBeenCalled());
+    const huge = new Uint8Array(9_000_000);
+    holdWriteCallback = true;
+    subscribe.onChunk!(huge, false);
+    subscribe.onChunk!(huge, false);
+    expect(resetCallCount).toBeGreaterThanOrEqual(1);
   });
 });
 
