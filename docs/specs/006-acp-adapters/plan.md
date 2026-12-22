@@ -27,7 +27,8 @@ pub struct AcpOptions { pub init_timeout: Duration /* 60 s */, pub client_versio
 pub struct AcpClient { /* … */ }
 impl AcpClient {
     /// Runs `initialize` then `session/new`. Notifications and permission
-    /// requests arrive on the returned receiver, in read order.
+    /// requests arrive on the returned receiver (bounded, 1,024 items), in read
+    /// order. The session task always drains it.
     pub async fn connect<R: AsyncRead + Unpin + Send + 'static, W: AsyncWrite + Unpin + Send + 'static>(
         reader: R, writer: W, cwd: &Path, options: AcpOptions,
     ) -> Result<(AcpClient, mpsc::Receiver<ClientEvent>), AcpError>;
@@ -87,7 +88,8 @@ impl AcpSession {
 
 - **Exception for T1:** the T1 issue grants it one line in the root `Cargo.toml`, adding `"adapters/acp"` to `members`. Feature 005 T2 has the same exception.
 - **Lockfile:** dependency changes go in `Cargo.lock`, and the PR lists each one.
-- **CI (orchestrator, after T3):** the Windows workflow gets a step `cargo test -p colmena-acp --features fake-agent,fake-profile`.
+- **Features declared early:** T1 declares the features `fake-agent` and `fake-profile` in `adapters/acp/Cargo.toml`. They are empty until T3 fills them in.
+- **CI (orchestrator, after T1 merges):** the Windows workflow gets a step `cargo test -p colmena-acp --features fake-agent,fake-profile`, on a `claude/` branch. T3's PR then runs the process tests in CI. Workers' branches are never pushed to by the orchestrator.
 - **CI (orchestrator, after T5):** the e2e build compiles the app with `--features e2e-fake-acp` and builds `colmena-acp-fake`. The tested binary then differs from a release build only in having the `fake` profile.
 
 ## Ownership and security

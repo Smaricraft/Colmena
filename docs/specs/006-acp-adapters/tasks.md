@@ -14,7 +14,7 @@ Issues are created when feature 002 (contracts) is merged.
 
 - T2 can start once T1's wire types are merged. It has pure functions only and needs no processes.
 - Every PR for T1 to T3 needs the `security` label, Grok Bot's review and a Claude review of C-69, C-70, C-72 and C-73.
-- After T3 is merged, the orchestrator adds the CI step for the process tests.
+- T1 declares the empty features `fake-agent` and `fake-profile`. After T1 merges, the orchestrator adds the CI step for the process tests, so T3's PR runs them. The reviewer also runs `cargo test -p colmena-acp --features fake-agent,fake-profile` locally.
 - After T5 is merged, the orchestrator adds the e2e build flags. Both changes are listed in `plan.md`.
 - C-78 is manual. The orchestrator adds it to `docs/specs/manual-criteria.md`, which is created by feature 011 T4.
 - OpenCode cannot push, so the orchestrator pushes `opencode/e2e-acp`.

@@ -18,7 +18,7 @@ Three kinds of thing come back from the agent, and each goes somewhere different
 
 The rules that matter most:
 - the agent is an untrusted program. Everything it writes is parsed defensively and within limits, and a broken or hostile agent can never crash or freeze Colmena;
-- an event never carries file contents, prompts, reply text, tool titles, commands or URLs. It holds only fixed texts, enum values, numbers and paths computed by Colmena;
+- an event never carries file contents, prompts, reply text, tool titles, commands or URLs. It holds only fixed texts, enum values, numbers and paths computed by Colmena. The one exception is the `tool` field, which may hold the agent's own tool name after a strict format check (C-71);
 - Colmena never answers yes to a permission request on its own;
 - in v1, Colmena gives the agent no file system or terminal access through the protocol. The agent uses its own tools.
 
@@ -38,7 +38,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
 
 ### Protocol client (T1)
 
-- **C-67: Crate and wire types.** `adapters/acp/` is the Rust library crate `colmena-acp`. It depends on `colmena-contracts`, has no `unsafe` code, and does not depend on `colmena-core`.
+- **C-67: Crate and wire types.** `adapters/acp/` is the Rust library crate `colmena-acp`. It depends on `colmena-contracts`, has no `unsafe` code, and does not depend on `colmena-core`. It declares the features `fake-agent` and `fake-profile`, which stay empty until T3 fills them in.
   - **Framing:** JSON-RPC 2.0, one message per line, in UTF-8, ended by `\n`.
     - A trailing `\r` is stripped and blank lines are skipped.
     - A last line with no `\n` at end of file is dropped and counted as a bad line.
@@ -92,7 +92,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - the title, which stays local (C-72);
     - the options, each with `optionId`, `name` and `kind`.
 
-    A request with no options, more than 16 options, or fields that do not parse is answered with error `-32602` and never reaches the owner.
+    A request with no options, more than 16 options, or fields that do not parse is answered with error `-32602` and never reaches the owner. An option `kind` that is a string but not a known value becomes `Unknown`, as in C-67. Such an option is shown and can be chosen by the user, but is never picked automatically.
   - **Answering:** the owner calls `answer_permission(request, option_id)`.
     - The `option_id` must be one of that request's options, or the call fails with `UnknownOption`.
     - The reply is `{"outcome":{"outcome":"selected","optionId":…}}`.
@@ -108,7 +108,8 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `c69_timeout_picks_reject_once`;
     - `c69_never_auto_allows`: with only `allow_once` and `allow_always` options, a timeout cancels the turn;
     - `c69_pending_cap`;
-    - `c69_malformed_permission_requests`, covering empty options, 17 options and a bad `kind`;
+    - `c69_malformed_permission_requests`, covering empty options, 17 options and a `kind` that is not a string;
+    - `c69_unknown_option_kind`;
     - `c69_fs_and_terminal_get_method_not_found`, with both a string id and a number id.
 
 - **C-70: Limits and bad agents.** None of these crashes, panics or blocks the client. Each one either ends the session with a clear `AcpError`, or is ignored and counted.
@@ -147,7 +148,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
   | `session/request_permission` that reaches the owner | `permission_requested` | `waiting_permission` | by tool |
   | permission answered, by the user, a timeout, the cap or a cancel | `permission_resolved` | `idle` | by tool |
   | prompt reply with a `stopReason` | `note` | `idle` | — |
-  | an `AcpError` after the session was created | `error` | `failed` | — |
+  | a session-fatal error, or an `Rpc` error reply to a prompt, after the session was created | `error` | `failed` | — |
   | session closed, or agent process exited | `session_ended` | `idle` | — |
 
   - **Rules for tool calls:**
@@ -163,13 +164,14 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `think` and `switch_mode` give `planning`;
     - `other` gives `running`.
   - **`tool`:** the ACP `name` when it is present and matches `^[A-Za-z0-9._:-]{1,64}$`. Otherwise it is the tool kind, for example `edit`. `name` is optional in ACP, and many agents leave it out.
+  - **Which errors become events:** only the errors in C-72's error table, plus any other error that closes a created session. Errors returned to the caller of a single call, such as `Busy`, `UnknownOption` and `UnknownRequest`, never become events.
   - **Start and end:**
     - A start that fails before the session exists, for example with `AuthRequired`, emits no events. The error goes back to the caller.
     - `session_ended` is emitted exactly once per created session. If the agent exits with a non-zero code or is killed, an `error` event comes just before it.
   - **Rate limit:** each session may publish at most 200 events in a burst and 50 per second after that.
     - Events over the limit are dropped and counted.
     - When dropping ends, one `note` is emitted with the text `Events dropped (<n>)`.
-    - `session_ended` and `permission_requested` are never dropped.
+    - `session_ended`, `permission_requested` and `permission_resolved` are never dropped.
   - Tests:
     - `c71_maps_<row>`, one per table row, with fixture lines in `adapters/acp/tests/fixtures/`;
     - `c71_message_coalescing`, including chunks with no `messageId` and ignored updates between them;
@@ -180,14 +182,14 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `c71_session_ended_once`;
     - `c71_rate_limit`.
 
-- **C-72: Privacy.** Event `text` is built only from the values below. Unicode format characters (category Cf, which includes bidi controls such as U+202E) and control characters are then removed, and the text is cut to 500 characters. Only Colmena's fixed texts, enum values, integers and C-72 paths are ever interpolated.
+- **C-72: Privacy.** Event `text` is built only from the values below. Unicode format characters (category Cf, which includes bidi controls such as U+202E) and control characters are then removed, and the text is cut to 500 characters. Only Colmena's fixed texts, enum values, integers and C-72 paths are ever interpolated into `text`. The `tool` field is the one place an agent-supplied value can appear: the ACP `name`, and only when it passes C-71's format check. `c72_no_secrets_in_events` therefore does not put `SECRET123` in `name`.
   - **Tool events:** these are `tool_started`, `tool_finished`, `error` for a tool, `permission_requested` and `permission_resolved`. For them:
     - for kinds `read`, `edit`, `delete` and `move`, the text is the kind and the path of the remembered location, for example `edit: src/main.rs`.
       - The path follows C-47: it is relative to the session folder when it is lexically inside it, and only the file name otherwise.
       - Format characters are removed from paths too.
     - For every other kind, or when there is no location, the text is the kind alone.
     - `error` for a tool adds ` failed`, for example `edit: src/main.rs failed`.
-    - `permission_resolved` adds the outcome: ` allowed`, ` rejected` or ` cancelled`. The outcome comes from the chosen option's kind, never from its name.
+    - `permission_resolved` adds the outcome: ` allowed`, ` rejected` or ` cancelled`. The outcome comes from the chosen option's kind, never from its name: `allow_*` gives `allowed`, `reject_*` and `Unknown` give `rejected`, and a cancelled turn gives `cancelled`.
   - **Fixed texts:**
 
     | Event | `text` |
@@ -211,6 +213,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     | `WriteTimeout` | `Agent stopped reading` |
     | `CancelTimeout` | `Agent did not stop after cancel` |
     | `AgentExited { code }` | `Agent exited (code <code>)`, or `Agent was killed` when there is no code |
+    | any other error that closes the session, such as `Timeout` or `Io` | `Session error` |
 
   - **Never in an event:**
     - a tool's `title`, `rawInput`, `rawOutput` or `content`, including diffs;
@@ -273,7 +276,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - stdin, stdout and stderr are piped.
     - On Windows, the process is created with `CREATE_NO_WINDOW`, so no console window flashes.
     - The environment is inherited unchanged.
-    - stderr is read continuously, so the agent never blocks on a full pipe. Only the last 8 KiB is kept, and only in memory. It is shown with `COLMENA_ACP_DEBUG=1` and is never written to disk.
+    - stderr is read continuously, so the agent never blocks on a full pipe. Only the last 8 KiB is kept, and only in memory. With `COLMENA_ACP_DEBUG=1` it is added to the app's debug log on standard error when the session ends. It is never written to a file.
   - **Stopping:** `stop()` cancels a running turn as in C-68, closes stdin, and waits up to 3 seconds for the process to exit.
     - If the process has not exited by then, and while the `Child` handle is still held and `try_wait()` shows it has not exited, the whole process tree is killed.
     - On Windows, the kill uses `%SystemRoot%\System32\taskkill.exe /PID <pid> /T /F`, by absolute path and never found on `PATH`. This also ends the `node` process behind a `.cmd`.
@@ -294,6 +297,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
   - **Binary:** the crate has a binary `colmena-acp-fake`, which needs the non-default feature `fake-agent` (`required-features`), so it is never built for releases.
     - The process tests of C-73 and C-74 live in `adapters/acp/tests/process.rs`. They are declared as a `[[test]]` with `required-features = ["fake-agent", "fake-profile"]`, and find the binary through `env!("CARGO_BIN_EXE_colmena-acp-fake")`.
     - A plain `cargo test --workspace` skips them. CI runs them with `cargo test -p colmena-acp --features fake-agent,fake-profile`; see `plan.md`.
+    - Tests that need a session folder create a temporary folder and run `git init` in it.
   - **Scenarios:** it plays the scenario named in `COLMENA_ACP_FAKE_SCENARIO`. The default is `basic`:
     - `basic`, in this order:
       1. a message chunk with `hello from fake`;
