@@ -158,6 +158,41 @@ async fn c68_prompt_stop_reasons() {
     }
 }
 
+/// C-68: dropping a prompt future clears the turn so a later prompt can run.
+#[tokio::test]
+async fn c68_dropped_prompt_can_prompt_again() {
+    let mut h = ready().await;
+    {
+        let prompt = h.client.prompt("one");
+        tokio::pin!(prompt);
+        let _req = tokio::select! {
+            biased;
+            result = &mut prompt => panic!("prompt ended early: {result:?}"),
+            req = h.agent.read_json() => req,
+        };
+    }
+    for _ in 0..8 {
+        tokio::task::yield_now().await;
+    }
+
+    let prompt = h.client.prompt("two");
+    tokio::pin!(prompt);
+    let req = tokio::select! {
+        biased;
+        result = &mut prompt => panic!("prompt ended early: {result:?}"),
+        req = h.agent.read_json() => req,
+    };
+    assert_eq!(req["method"], "session/prompt");
+    assert_eq!(
+        req["params"]["prompt"],
+        json!([{ "type": "text", "text": "two" }])
+    );
+    h.agent
+        .reply_ok(&req["id"], json!({"stopReason": "end_turn"}))
+        .await;
+    assert_eq!(prompt.await.unwrap(), StopReason::EndTurn);
+}
+
 /// C-68: a second prompt while a turn is running fails with Busy.
 #[tokio::test]
 async fn c68_second_prompt_is_busy() {

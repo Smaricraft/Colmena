@@ -167,6 +167,92 @@ async fn c69_pending_cap() {
     );
 }
 
+/// C-69: title, name and optionId longer than 4 KiB get -32602.
+#[tokio::test]
+async fn c69_permission_fields_capped_at_4kib() {
+    let mut h = ready().await;
+    let too_long = "x".repeat(colmena_acp::client::MAX_PERMISSION_FIELD + 1);
+
+    h.agent
+        .write_json(&json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "session/request_permission",
+            "params": {
+                "sessionId": SESSION_ID,
+                "toolCall": {
+                    "toolCallId": "call_001",
+                    "title": too_long.clone(),
+                    "kind": "edit"
+                },
+                "options": [{"optionId":"reject-once","name":"Reject","kind":"reject_once"}]
+            }
+        }))
+        .await;
+    let reply = h.agent.read_json().await;
+    assert_eq!(reply["id"], json!(1));
+    assert_eq!(reply["error"]["code"], -32602);
+
+    h.agent
+        .write_json(&permission_request(
+            json!(2),
+            SESSION_ID,
+            json!([{"optionId":"reject-once","name": too_long.clone(), "kind":"reject_once"}]),
+        ))
+        .await;
+    let reply = h.agent.read_json().await;
+    assert_eq!(reply["id"], json!(2));
+    assert_eq!(reply["error"]["code"], -32602);
+
+    h.agent
+        .write_json(&permission_request(
+            json!(3),
+            SESSION_ID,
+            json!([{"optionId": too_long, "name": "Reject", "kind":"reject_once"}]),
+        ))
+        .await;
+    let reply = h.agent.read_json().await;
+    assert_eq!(reply["id"], json!(3));
+    assert_eq!(reply["error"]["code"], -32602);
+
+    let idle = tokio::time::timeout(Duration::from_millis(50), h.events.recv()).await;
+    assert!(
+        idle.is_err(),
+        "oversized permission fields must not reach the owner"
+    );
+}
+
+/// C-69: dropping the client aborts the 5-minute permission timer.
+#[tokio::test(start_paused = true)]
+async fn c69_permission_timer_aborts_on_drop() {
+    let mut h = ready().await;
+    h.agent
+        .write_json(&permission_request(
+            json!(5),
+            SESSION_ID,
+            json!([
+                {"optionId":"allow-once","name":"Allow once","kind":"allow_once"},
+                {"optionId":"reject-once","name":"Reject","kind":"reject_once"}
+            ]),
+        ))
+        .await;
+    match recv_event(&mut h.events).await {
+        ClientEvent::Permission(_) => {}
+        other => panic!("{other:?}"),
+    }
+
+    drop(h.client);
+    drop(h.events);
+    tokio::task::yield_now().await;
+    advance(Duration::from_secs(5 * 60)).await;
+    let got = tokio::time::timeout(Duration::from_millis(50), h.agent.read_line()).await;
+    match got {
+        Err(_) => {}
+        Ok(line) if line.is_empty() => {}
+        Ok(line) => panic!("permission timer wrote after drop: {line}"),
+    }
+}
+
 /// C-69: empty options, 17 options, and a non-string kind get -32602.
 #[tokio::test]
 async fn c69_malformed_permission_requests() {

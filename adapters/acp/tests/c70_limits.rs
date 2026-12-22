@@ -3,13 +3,15 @@
 mod common;
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use colmena_acp::framing::MAX_LINE_BYTES;
 use colmena_acp::{AcpClient, AcpError, ClientEvent, SessionUpdate};
 use common::*;
 use serde_json::json;
-use tokio::io::duplex;
+use tokio::io::{duplex, BufReader};
 use tokio::time::advance;
 
 /// C-70: a line over 4 MiB closes the session with LineTooLong.
@@ -93,6 +95,61 @@ async fn c70_agent_stops_reading() {
     advance(Duration::from_secs(5)).await;
     let err = expect_connect_err(connect.await);
     assert_eq!(err, AcpError::WriteTimeout);
+}
+
+/// C-70: a write that hangs while answering a permission closes with WriteTimeout.
+#[tokio::test(start_paused = true)]
+async fn c70_write_timeout_mid_session() {
+    let (client_read, agent_write) = duplex(8 * 1024 * 1024);
+    let (agent_read, client_write) = duplex(8 * 1024 * 1024);
+    let hang = Arc::new(AtomicBool::new(false));
+    let mut agent = AgentIo {
+        reader: BufReader::new(agent_read),
+        writer: agent_write,
+    };
+    let connect = AcpClient::connect(
+        client_read,
+        HangAfterWriter::new(client_write, Arc::clone(&hang)),
+        Path::new(CWD),
+        options(),
+    );
+    let handshake = tokio::spawn(async move {
+        handshake_ok(&mut agent).await;
+        agent
+    });
+    let (client, mut events) = connect.await.expect("connect");
+    let mut agent = handshake.await.expect("handshake task");
+
+    agent
+        .write_json(&permission_request(
+            json!(5),
+            SESSION_ID,
+            json!([
+                {"optionId":"allow-once","name":"Allow once","kind":"allow_once"},
+                {"optionId":"reject-once","name":"Reject","kind":"reject_once"}
+            ]),
+        ))
+        .await;
+    let perm = match recv_event(&mut events).await {
+        ClientEvent::Permission(p) => p,
+        other => panic!("{other:?}"),
+    };
+
+    hang.store(true, Ordering::SeqCst);
+    let answer = client.answer_permission(perm.request, "reject-once");
+    tokio::pin!(answer);
+    tokio::select! {
+        biased;
+        result = &mut answer => panic!("answer finished early: {result:?}"),
+        _ = tokio::task::yield_now() => {}
+    }
+    advance(Duration::from_secs(5)).await;
+    let err = answer.await.expect_err("write timeout");
+    assert_eq!(err, AcpError::WriteTimeout);
+    match recv_event(&mut events).await {
+        ClientEvent::Closed(AcpError::WriteTimeout) => {}
+        other => panic!("{other:?}"),
+    }
 }
 
 /// C-70: session notifications reach the owner in the order they were read.

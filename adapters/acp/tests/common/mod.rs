@@ -3,11 +3,15 @@
 #![allow(dead_code)]
 
 use std::path::Path;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use colmena_acp::{AcpClient, AcpOptions, ClientEvent};
 use serde_json::{json, Value};
-use tokio::io::{duplex, AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream};
+use tokio::io::{duplex, AsyncBufReadExt, AsyncWrite, AsyncWriteExt, BufReader, DuplexStream};
 use tokio::sync::mpsc;
 
 pub const SESSION_ID: &str = "sess_test";
@@ -179,5 +183,44 @@ impl tokio::io::AsyncWrite for HangWriter {
         _cx: &mut std::task::Context<'_>,
     ) -> std::task::Poll<std::io::Result<()>> {
         std::task::Poll::Ready(Ok(()))
+    }
+}
+
+/// Writer that forwards to a duplex stream until `hang` is set, then never
+/// completes a write. Used to time out a live session.
+pub struct HangAfterWriter {
+    inner: DuplexStream,
+    hang: Arc<AtomicBool>,
+}
+
+impl HangAfterWriter {
+    pub fn new(inner: DuplexStream, hang: Arc<AtomicBool>) -> Self {
+        Self { inner, hang }
+    }
+}
+
+impl AsyncWrite for HangAfterWriter {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<std::io::Result<usize>> {
+        if self.hang.load(Ordering::SeqCst) {
+            Poll::Pending
+        } else {
+            Pin::new(&mut self.inner).poll_write(cx, buf)
+        }
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        if self.hang.load(Ordering::SeqCst) {
+            Poll::Pending
+        } else {
+            Pin::new(&mut self.inner).poll_flush(cx)
+        }
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.inner).poll_shutdown(cx)
     }
 }

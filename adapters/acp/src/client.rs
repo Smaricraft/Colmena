@@ -1,12 +1,24 @@
 //! ACP client over any async reader and writer (C-68 to C-70).
+//!
+//! ## Backpressure
+//!
+//! [`AcpClient::connect`] returns a bounded event channel of
+//! [`EVENT_CHANNEL_BOUND`] items. The owner must drain it. The reader never
+//! waits on that channel: if it is full, the new event is dropped with
+//! `try_send` so a stalled owner cannot freeze the session, hang `prompt()`,
+//! or block `Closed`. Dropped updates are not replayed. A dropped
+//! `Permission` leaves the request pending until the owner answers, the
+//! 5-minute timeout fires, or the turn is cancelled.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use std::sync::Mutex as StdMutex;
 
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot, Mutex};
@@ -40,6 +52,8 @@ pub const MAX_PENDING_PERMISSIONS: usize = 16;
 pub const MAX_PERMISSION_OPTIONS: usize = 16;
 /// Bad lines that close the session.
 pub const MAX_BAD_LINES: u32 = 100;
+/// Longest permission `title`, option `name` or `optionId`, in bytes.
+pub const MAX_PERMISSION_FIELD: usize = 4 * 1024;
 
 /// Options for [`AcpClient::connect`].
 #[derive(Debug, Clone)]
@@ -125,6 +139,7 @@ struct Inner {
     state: Mutex<State>,
     events: mpsc::Sender<ClientEvent>,
     reader: StdMutex<Option<JoinHandle<()>>>,
+    timers: StdMutex<Vec<JoinHandle<()>>>,
 }
 
 struct State {
@@ -146,10 +161,39 @@ struct PendingPermission {
 
 impl Drop for AcpClient {
     fn drop(&mut self) {
-        if let Ok(mut reader) = self.inner.reader.lock() {
-            if let Some(handle) = reader.take() {
-                handle.abort();
-            }
+        abort_background(&self.inner);
+    }
+}
+
+/// Clears a prompt turn if the caller drops the `prompt()` future.
+struct PromptGuard {
+    inner: Arc<Inner>,
+    id: Option<RpcId>,
+    armed: bool,
+}
+
+impl PromptGuard {
+    fn new(inner: Arc<Inner>) -> Self {
+        Self {
+            inner,
+            id: None,
+            armed: true,
+        }
+    }
+
+    fn set_id(&mut self, id: RpcId) {
+        self.id = Some(id);
+    }
+
+    fn disarm(&mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for PromptGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            cleanup_prompt(&self.inner, self.id.clone());
         }
     }
 }
@@ -183,6 +227,7 @@ impl AcpClient {
             }),
             events: events_tx,
             reader: StdMutex::new(None),
+            timers: StdMutex::new(Vec::new()),
         });
 
         let reader_inner = Arc::clone(&inner);
@@ -284,6 +329,22 @@ impl AcpClient {
             state.turn_running = true;
         }
 
+        let mut guard = PromptGuard::new(Arc::clone(&self.inner));
+        let result = self.prompt_turn(text, &mut guard).await;
+        {
+            let mut state = self.inner.state.lock().await;
+            state.turn_running = false;
+            state.cancel_waiting = false;
+        }
+        guard.disarm();
+        result
+    }
+
+    async fn prompt_turn(
+        &self,
+        text: &str,
+        guard: &mut PromptGuard,
+    ) -> Result<StopReason, AcpError> {
         let session_id = {
             let state = self.inner.state.lock().await;
             match state.session_id.clone() {
@@ -295,13 +356,9 @@ impl AcpClient {
             "sessionId": session_id,
             "prompt": [{ "type": "text", "text": text }],
         });
-        let result = self.request("session/prompt", params).await;
-        {
-            let mut state = self.inner.state.lock().await;
-            state.turn_running = false;
-            state.cancel_waiting = false;
-        }
-        let value = result?;
+        let value = self
+            .request_tracked("session/prompt", params, Some(guard))
+            .await?;
         let parsed: PromptResult = serde_json::from_value(value)
             .map_err(|e| AcpError::Io(format!("invalid session/prompt result: {e}")))?;
         Ok(parsed.stop_reason)
@@ -347,16 +404,15 @@ impl AcpClient {
             ),
         )
         .await?;
-        let _ = self
-            .inner
-            .events
-            .send(ClientEvent::PermissionClosed {
+        emit(
+            &self.inner,
+            ClientEvent::PermissionClosed {
                 request,
                 outcome: PermissionOutcome::Selected {
                     option_id: option_id.to_owned(),
                 },
-            })
-            .await;
+            },
+        );
         Ok(())
     }
 
@@ -366,6 +422,15 @@ impl AcpClient {
     }
 
     async fn request(&self, method: &str, params: Value) -> Result<Value, AcpError> {
+        self.request_tracked(method, params, None).await
+    }
+
+    async fn request_tracked(
+        &self,
+        method: &str,
+        params: Value,
+        mut prompt_guard: Option<&mut PromptGuard>,
+    ) -> Result<Value, AcpError> {
         let (id, rx) = {
             let mut state = self.inner.state.lock().await;
             if let Some(err) = &state.closed {
@@ -376,7 +441,10 @@ impl AcpClient {
             let id = RpcId::Number(id_num);
             let (tx, rx) = oneshot::channel();
             state.pending.insert(id.clone(), tx);
-            state.pending_methods.insert(id, method.to_owned());
+            state.pending_methods.insert(id.clone(), method.to_owned());
+            if let Some(guard) = prompt_guard.as_mut() {
+                guard.set_id(id);
+            }
             (id_num, rx)
         };
         if let Err(err) = write_inner(&self.inner, request_value(id, method, params)).await {
@@ -432,7 +500,7 @@ async fn cancel_turn(inner: &Arc<Inner>) -> Result<(), AcpError> {
     }
 
     let timer_inner = Arc::clone(inner);
-    tokio::spawn(async move {
+    spawn_timer(inner, async move {
         tokio::time::sleep(CANCEL_TIMEOUT).await;
         let still_waiting = {
             let state = timer_inner.state.lock().await;
@@ -441,7 +509,8 @@ async fn cancel_turn(inner: &Arc<Inner>) -> Result<(), AcpError> {
         if still_waiting {
             close_inner(&timer_inner, AcpError::CancelTimeout).await;
         }
-    });
+    })
+    .await;
     Ok(())
 }
 
@@ -459,13 +528,13 @@ async fn answer_pending_cancelled(inner: &Inner) -> Result<(), AcpError> {
             ),
         )
         .await?;
-        let _ = inner
-            .events
-            .send(ClientEvent::PermissionClosed {
+        emit(
+            inner,
+            ClientEvent::PermissionClosed {
                 request,
                 outcome: PermissionOutcome::Cancelled,
-            })
-            .await;
+            },
+        );
     }
     Ok(())
 }
@@ -514,7 +583,8 @@ async fn close_inner(inner: &Inner, err: AcpError) {
     for tx in pending {
         let _ = tx.send(Err(err.clone()));
     }
-    let _ = inner.events.send(ClientEvent::Closed(err)).await;
+    emit(inner, ClientEvent::Closed(err));
+    abort_timers(inner);
 }
 
 async fn read_loop<R: AsyncRead + Unpin>(reader: R, inner: Arc<Inner>) {
@@ -630,7 +700,7 @@ async fn handle_update(inner: &Inner, params: Value) {
     if !session_ok {
         return;
     }
-    let _ = inner.events.send(ClientEvent::Update(note.update)).await;
+    emit(inner, ClientEvent::Update(note.update));
 }
 
 async fn handle_permission(inner: &Arc<Inner>, id: RpcId, params: Value) {
@@ -683,10 +753,10 @@ async fn handle_permission(inner: &Arc<Inner>, id: RpcId, params: Value) {
         title: parsed.tool_call.title,
         options: options.clone(),
     };
-    let _ = inner.events.send(ClientEvent::Permission(event)).await;
+    emit(inner, ClientEvent::Permission(event));
 
     let timer_inner = Arc::clone(inner);
-    tokio::spawn(async move {
+    spawn_timer(inner, async move {
         tokio::time::sleep(PERMISSION_TIMEOUT).await;
         let still = {
             let state = timer_inner.state.lock().await;
@@ -695,16 +765,26 @@ async fn handle_permission(inner: &Arc<Inner>, id: RpcId, params: Value) {
         if still {
             apply_timeout_rule(&timer_inner, Some(request_id), id, &options).await;
         }
-    });
+    })
+    .await;
 }
 
 fn parse_permission_params(params: &Value) -> Result<RequestPermissionParams, ()> {
-    let parsed: RequestPermissionParams = serde_json::from_value(params.clone()).map_err(|_| ())?;
+    let parsed = RequestPermissionParams::deserialize(params).map_err(|_| ())?;
     if parsed.options.is_empty() || parsed.options.len() > MAX_PERMISSION_OPTIONS {
         return Err(());
     }
     if parsed.tool_call.tool_call_id.is_empty() {
         return Err(());
+    }
+    if parsed.tool_call.title.len() > MAX_PERMISSION_FIELD {
+        return Err(());
+    }
+    for option in &parsed.options {
+        if option.option_id.len() > MAX_PERMISSION_FIELD || option.name.len() > MAX_PERMISSION_FIELD
+        {
+            return Err(());
+        }
     }
     for option in params.get("options").and_then(Value::as_array).ok_or(())? {
         match option.get("kind") {
@@ -749,13 +829,13 @@ async fn apply_timeout_rule(
         )
         .await;
         if let Some(request) = request {
-            let _ = inner
-                .events
-                .send(ClientEvent::PermissionClosed {
+            emit(
+                inner,
+                ClientEvent::PermissionClosed {
                     request,
                     outcome: PermissionOutcome::Selected { option_id },
-                })
-                .await;
+                },
+            );
         }
         return;
     }
@@ -767,13 +847,80 @@ async fn apply_timeout_rule(
     )
     .await;
     if let Some(request) = request {
-        let _ = inner
-            .events
-            .send(ClientEvent::PermissionClosed {
+        emit(
+            inner,
+            ClientEvent::PermissionClosed {
                 request,
                 outcome: PermissionOutcome::Cancelled,
-            })
-            .await;
+            },
+        );
     }
     let _ = cancel_turn(inner).await;
+}
+
+fn emit(inner: &Inner, event: ClientEvent) {
+    let _ = inner.events.try_send(event);
+}
+
+fn apply_prompt_cleanup(state: &mut State, id: Option<RpcId>) {
+    state.turn_running = false;
+    state.cancel_waiting = false;
+    if let Some(id) = id {
+        state.pending.remove(&id);
+        state.pending_methods.remove(&id);
+    }
+}
+
+fn cleanup_prompt(inner: &Arc<Inner>, id: Option<RpcId>) {
+    if let Ok(mut state) = inner.state.try_lock() {
+        apply_prompt_cleanup(&mut state, id);
+        return;
+    }
+    let inner = Arc::clone(inner);
+    if let Ok(handle) = tokio::runtime::Handle::try_current() {
+        handle.spawn(async move {
+            let mut state = inner.state.lock().await;
+            apply_prompt_cleanup(&mut state, id);
+        });
+    }
+}
+
+fn abort_timers(inner: &Inner) {
+    if let Ok(mut timers) = inner.timers.lock() {
+        for handle in timers.drain(..) {
+            handle.abort();
+        }
+    }
+}
+
+fn abort_background(inner: &Inner) {
+    if let Ok(mut slot) = inner.reader.lock() {
+        if let Some(handle) = slot.take() {
+            handle.abort();
+        }
+    }
+    abort_timers(inner);
+}
+
+async fn spawn_timer<F>(inner: &Arc<Inner>, fut: F)
+where
+    F: Future<Output = ()> + Send + 'static,
+{
+    if inner.state.lock().await.closed.is_some() {
+        return;
+    }
+    let handle = tokio::spawn(fut);
+    match inner.timers.lock() {
+        Ok(mut timers) => {
+            timers.retain(|timer| !timer.is_finished());
+            timers.push(handle);
+        }
+        Err(_) => {
+            handle.abort();
+            return;
+        }
+    }
+    if inner.state.lock().await.closed.is_some() {
+        abort_timers(inner);
+    }
 }
