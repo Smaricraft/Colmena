@@ -133,7 +133,7 @@ The rules that matter most:
 
 - **C-160: `deliver`.** Allowed only for a delegate task.
   - It publishes a `Message { kind: delivery, from: <delegate display id>, to: <parent display id>, task: <delegate's task>, branch: <delegate's branch, from the task record>, criteria, reply_to: <the order>, text }`.
-  - `text` is the summary, then, when `tests` is not empty, a blank line, `Tests:` and one test per line. The bus copy is cut as in "Shared rules".
+  - `text` is the summary, then, when `tests` is not empty, a blank line, `Tests:` and one test per line. The log keeps this whole text, which can be a little over 32 KiB because of the tests section. The bus copy is cut as in "Shared rules".
   - A delivery is always logged, so the parent's inbox has it even when the push to an ACP parent is skipped. It counts toward the C-159 rate limit.
   - A delegate may deliver more than once. Each delivery is logged.
   - Tests: `c160_delivery_replies_to_order`, `c160_branch_from_record`, `c160_tests_section`, `c160_not_allowed_for_orchestrator`, `c160_always_logged`.
@@ -142,10 +142,10 @@ The rules that matter most:
   - **Log:** the switchboard keeps the last 2,000 messages of each repository in memory, with their full text. They are lost when the app closes, as all switchboard state is in v1.
   - **Cursor:** `after` is the opaque `next` value of an earlier call. Items newer than it are returned. With no `after`, every logged message to the caller is returned. Because the caller passes the cursor, a call cut short loses nothing: the caller asks again with the same cursor.
   - **Missed items:** when messages for the caller were dropped from the log before they were read, `missed` gives their number. A `reply_to` that names a dropped message is `invalid`.
-  - **Size:** at most 50 items, and the serialized response stays under 48 KiB. When the next item would pass that, the call returns fewer items, and `next` points after the last item included.
+  - **Size:** at most 50 items, and the serialized response stays under 48 KiB. When the next item would pass that, the call returns fewer items, and `next` points after the last item included. An item that is too large even alone is returned alone, with its `framed_text` cut at a character boundary so that the response fits, ending with `… (cut by Colmena: too long for one inbox reply)`. `next` then moves past it, so the cursor always advances.
   - **Waiting:** when there is nothing new and `wait_seconds` is more than 0, the call waits until a message arrives or the time runs out. It then returns what it has, possibly nothing, with `next` unchanged.
   - **Items:** `framed_text` is the full text framed as in C-162. `from_name` is the sender's display name from the C-86 table (`Grok Build`, `OpenCode`, `Claude Code`), or `Colmena`.
-  - Tests: `c161_returns_messages_to_caller_only`, `c161_cursor_resumes`, `c161_waits_then_returns`, `c161_timeout_returns_empty`, `c161_log_cap_reports_missed`, `c161_response_fits_line_cap`, `c161_inbox_text_is_framed`, `c161_follows_task_across_agent_id_change` (a Claude Code task's display id changes between two messages, and both reach its inbox).
+  - Tests: `c161_returns_messages_to_caller_only`, `c161_cursor_resumes`, `c161_waits_then_returns`, `c161_timeout_returns_empty`, `c161_log_cap_reports_missed`, `c161_response_fits_line_cap`, `c161_oversized_single_item_advances`, `c161_inbox_text_is_framed`, `c161_follows_task_across_agent_id_change` (a Claude Code task's display id changes between two messages, and both reach its inbox).
 
 - **C-162: Framing, pause and stopped parents.**
   - **Framing for relayed messages** (`ask`, `deliver` and `notice`):

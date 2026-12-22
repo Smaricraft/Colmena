@@ -43,7 +43,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - **Overrides:** the `COLMENA_PIPE` environment variable and the `name` argument both override the default. They must be a valid `PipeName`; an invalid value gives `InvalidPipeName`.
   - **Pipe security:**
     - the first instance is created with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so a second server on the same name gets `AlreadyRunning`. Later instances are created without it;
-    - every instance uses `PIPE_REJECT_REMOTE_CLIENTS`, `max_instances` 65 (64 connections plus the listening instance), and a DACL that grants access only to the current user's SID.
+    - every instance uses `PIPE_REJECT_REMOTE_CLIENTS`, `max_instances` 97 (feature 008, C-156: 64 hook connections, 16 switchboard requests, and slack for connections still in their handshake), and a DACL that grants access only to the current user's SID.
   - **Stopping:** `stop()`, or dropping the server, closes every instance. A new server can then start on the same name.
   - **Other systems:** non-Windows builds compile, and `start` returns `Unsupported`.
   - Tests:
@@ -76,7 +76,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - **Limits:**
     - each complete line has a 5-second deadline, counted from the end of the previous line, so a client that trickles bytes slowly is still closed;
     - each connection may send at most 1,000 events;
-    - at most 64 connections may be open at once. A 65th client gets `ERROR_PIPE_BUSY`; it fails or waits until its own deadline.
+    - at most 64 hook connections may be open at once, counted after their hello. A hook connection over that cap is closed right after its hello. Switchboard requests have their own cap of 16 (feature 008, C-156). When every pipe instance is in use, a client gets `ERROR_PIPE_BUSY`; it fails or waits until its own deadline.
   - Tests:
     - `c44_handshake_then_event_reaches_bus`;
     - `c44_pipelined_and_closed_before_welcome`;
@@ -86,7 +86,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `c44_invalid_line_keeps_connection`;
     - `c44_oversized_line_closes`;
     - `c44_slow_trickle_closed`;
-    - `c44_connection_cap`: with 64 open connections, an extra client fails or waits until its deadline, and gets in once a slot frees.
+    - `c44_connection_cap`: with 64 open hook connections, a 65th hook connection is closed after its hello, and a new one gets in once a slot frees.
 
 - **C-45: Load and robustness.**
   - **Load test** `c45_hook_burst`: release mode and `#[ignore]`, like C-27. 500 connections are opened over 5 seconds, each sending a hello and one event through `colmena-ipc-client`.
