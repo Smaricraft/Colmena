@@ -1,0 +1,62 @@
+# For David: decisions and open questions
+
+This is the orchestrator's decision log for David. It holds only non-sensitive questions and decisions: never the contents of a security finding. Newest first. Each item has a status (**open** or **answered**), a date and the PR or issue it refers to.
+
+## Open
+
+### Q-04: Colmena Security's review of the core and contracts PRs (open, 2026-12-22)
+
+- **Refers to:** #22 (contracts v1), #28 (event bus), #30 (worktree manager).
+- **Question:** please confirm Colmena Security's review state for each PR at the head commit that will be merged. The orchestrator will post the exact head SHA on each PR, once its worker has merged today's `master` and the reviewer has re-checked it.
+- **Why it blocks:** AGENTS.md says these PRs are not ready until Grok Bot's findings are answered. The findings are private, so the orchestrator cannot check them.
+- **Open point:** it is not clear whether Colmena Security reviews open PR branches, or only `master`.
+- **Proposal:** after its run, Colmena Security, or David, posts a PR comment such as "Security review done at `<sha>`, no open findings". This holds no finding content. The orchestrator then merges pinned to that same SHA. It needs a change to `agents/grok-bot.md`, which David has to approve.
+
+### Q-05: Grok Bot's daytime runs (open, 2026-12-22)
+
+- **Refers to:** #16.
+- **What `agents/grok-bot.md` says:** it describes a night shift only.
+- **What happened:** on 2026-12-22 at 12:37 UTC, Grok Bot (signed "Cursor Agent") pushed to #16 in reaction to a PR comment.
+- **Question:** please confirm that Grok Bot also runs during the day, on PR comments, and from which tool. Then `agents/grok-bot.md` can be updated, and the orchestrator can plan around it.
+
+### Q-03: stop worker PRs from editing `memory/status.md` (open, 2026-12-22)
+
+- **Refers to:** at least #16 and #20, which needed a new merge of `master` only because of this file (confirmed). #41, #42 and #43 already conflict with `master` on these lines.
+- **Problem:** every PR adds a line at the top of `memory/status.md`. Once one PR merges, the others conflict on that line, and each conflict costs a merge, a CI run and a new review.
+- **Proposal:** workers put their status line in the PR description, and the orchestrator adds it to `memory/status.md` when it merges.
+- **Needs approval:** this changes point 4 of the Definition of done in AGENTS.md, so David has to approve it.
+
+### Q-02: how many tasks Colmena Coder does per night (open, 2026-12-22)
+
+- **Refers to:** #38, #39 and #40, spec 011.
+- **What `agents/grok-bot.md` says:** Coder does one task per run.
+- **What happened:** on the night of 2026-12-21 it did all three spec 011 tasks (#41, #42 and #43). Either its instructions allow more than one, or the rule changed.
+- **Question:** please confirm the real limit, so that `agents/grok-bot.md` matches it and the orchestrator can plan the right amount of overnight work.
+
+## Answered and decided
+
+### D-05: no pnpm overrides for the remaining Dependabot alerts (decided, 2026-12-22)
+
+- **Refers to:** #16.
+- **Context:** #16 upgrades WebdriverIO to 10.2.0, which takes the alerts from 16 to 7. The 7 left are moderate, in dev-only e2e tooling, and need major-version jumps of transitive packages (`css-what`, `glob`, `minimatch`). Forcing those could break the e2e runner.
+- **Decision:** merge #16, write a short risk-acceptance note for the rest, and revisit the alerts when upstream ships fixes.
+
+### D-04: who resolves conflicts on Grok Bot's PRs (decided, revised 2026-12-22)
+
+- **Refers to:** #16, #41, #42 and #43.
+- **First decision:** the orchestrator assumed Grok Bot only runs at night, so it merged `master` into #16 itself, with only the merge commit and the status line. This follows the precedent of #20, from Antigravity.
+- **What happened next:** one minute later, Grok Bot pushed its own merge of `master` to #16. Its commits are signed "Cursor Agent". This suggests that Grok Bot also works during the day and reacts to PR comments. Q-05 asks David to confirm.
+- **Revised decision:** the orchestrator no longer pushes to Grok Bot's branches. It asks for the change in a PR comment, so two agents are never on one branch, as AGENTS.md requires. CI and the reviewer then run on the new head before a pinned merge.
+
+### D-03: the `debater` subagent (decided, 2026-12-22)
+
+- **Refers to:** #44.
+- **Decision:** David asked for a debater. It critiques the orchestrator's plans and steps, and never writes code. Its tools are read-only (`Read`, `Grep` and `Glob`), as set in `.claude/agents/debater.md`. `CLAUDE.md` caps each debate at three rounds.
+
+### D-02: Dependabot security updates disabled, alerts kept (answered, 2026-12-21)
+
+- David turned off "Dependabot security updates" (Settings → Advanced Security), and the alerts stay on. The failing automatic update runs stop; the alerts are still visible in the Security tab.
+
+### D-01: Node updated (answered, 2026-12-21)
+
+- David updated Node to v24.22.3. That meets the >= 24.22.1 that #16 needs.

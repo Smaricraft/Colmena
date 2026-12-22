@@ -5,6 +5,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | Date and time | Who | What |
 | --- | --- | --- |
 | 2026-12-22 | claude (orchestrator) | New `debater` subagent (`.claude/agents/debater.md`): critiques the orchestrator's plans and steps until they agree; never writes code. |
+| 2026-12-22 | grokbot | Branch `grokbot/feat-spec-links` (#39): test scanner and linker in `spec/` for Rust and TypeScript tests (C-57 to C-60). |
 | 2026-12-22 | grokbot | Branch `grokbot/feat-spec-reader` (#38): Spec Kit reader in `spec/` for features, criteria and task rows (C-53 to C-56). |
 | 2026-12-21 | claude (orchestrator) | Spec 011 (spec reader, test links, traffic light; C-53 to C-66) and the `spec/` crate skeleton, so Grok Bot can build T1 to T3 overnight in parallel. |
 | 2026-12-21 | opencode | Branch `opencode/dev-guide-elevated` (#35): troubleshooting entry in `docs/development.md` for elevated shells and the e2e test (`DevToolsActivePort file doesn't exist`), with the WebView2 HKLM policy `reg add` and `reg delete` commands. |
