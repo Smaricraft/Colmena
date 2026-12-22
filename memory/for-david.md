@@ -7,7 +7,13 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 ### Q-04: Colmena Security's review of the core and contracts PRs (open, 2026-12-22)
 
 - **Refers to:** #22 (contracts v1), #28 (event bus), #30 (worktree manager).
-- **Question:** please confirm Colmena Security's review state for each PR at the head commit that will be merged. The orchestrator will post the exact head SHA on each PR, once its worker has merged today's `master` and the reviewer has re-checked it.
+- **Question:** please confirm Colmena Security's review state for each PR at the head commit that will be merged.
+- **Heads to check** (posted on each PR on 2026-12-22):
+  - #22 at `b5381f7`;
+  - #28 at `d667341`;
+  - #30 at `79a42d5`.
+
+  For each, `contracts/` and `core/` are identical to the reviewed commit, and CI is green. These three PRs wait on this answer alone. #22 merges first, then #28 and #30. If `master` moves on, each needs one more master merge, of `memory/status.md` only, right before its merge.
 - **Why it blocks:** AGENTS.md says these PRs are not ready until Grok Bot's findings are answered. The findings are private, so the orchestrator cannot check them.
 - **Open point:** it is not clear whether Colmena Security reviews open PR branches, or only `master`.
 - **Proposal:** after its run, Colmena Security, or David, posts a PR comment such as "Security review done at `<sha>`, no open findings". This holds no finding content. The orchestrator then merges pinned to that same SHA. It needs a change to `agents/grok-bot.md`, which David has to approve.
@@ -35,11 +41,31 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 ## Answered and decided
 
+### D-07: `grokbuild` issue label (decided, 2026-12-22)
+
+- **Refers to:** #46.
+- **Decision:** AGENTS.md gives Grok Build the ACP adapter, but there was no issue label for it. The orchestrator added `grokbuild` to the label list in AGENTS.md and created it on GitHub. The 005 T2 and 006 T1 to T3 issues will use it.
+
+### D-06: spec 006 design choices (decided, 2026-12-22)
+
+- **Refers to:** #46, spec 006 (ACP adapters).
+- **Decisions:**
+  - the ACP client runs inside the app, as a library, not as a separate process over the named pipe;
+  - Colmena never auto-allows a permission request;
+  - the folder is a free text field, checked by the command, with no native dialog. The trust model explains why;
+  - Grok Build does T1 to T3, and the Claude review of the privacy and limits code is mandatory.
+- **How it was decided:** two rounds with the debater, which reached agreement, and three reviewer rounds, the last one ok.
+- **For you:** nothing to approve. The issues are created once #22 is merged.
+
 ### D-05: no pnpm overrides for the remaining Dependabot alerts (decided, 2026-12-22)
 
 - **Refers to:** #16.
 - **Context:** #16 upgrades WebdriverIO to 10.2.0, which takes the alerts from 16 to 7. The 7 left are moderate, in dev-only e2e tooling, and need major-version jumps of transitive packages (`css-what`, `glob`, `minimatch`). Forcing those could break the e2e runner.
 - **Decision:** merge #16, write a short risk-acceptance note for the rest, and revisit the alerts when upstream ships fixes.
+- **Risk note (after #16 merged, 2026-12-22):**
+  - **Open alerts:** by Dependabot's count, 5 remain: `css-what` 6.2.2 (3 alerts, fixed in 8.1.0) and `minimatch` 10.2.6 (2 alerts, fixed in 11.0.8). `pnpm audit` also flags `glob` 13.0.7.
+  - **Why the risk is accepted:** all of them come in through `tests/e2e` dev tooling. None of them ships in the app, and they run only on the developer's machine and in CI, on our own test code.
+  - **When to revisit:** at the next WebdriverIO release, or if an alert becomes high severity.
 
 ### D-04: who resolves conflicts on Grok Bot's PRs (decided, revised 2026-12-22)
 
