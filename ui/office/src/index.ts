@@ -45,6 +45,9 @@ export {
   type TimelineWindowLabel,
 } from "./components/TimelinePanel.tsx";
 export { SpecPanel, type SpecPanelProps } from "./components/SpecPanel.tsx";
+export { OrderTree, type OrderTreeProps } from "./components/OrderTree.tsx";
+export { AlertsPanel, type AlertsPanelProps } from "./components/AlertsPanel.tsx";
+export { AlertBadge, type AlertBadgeProps } from "./components/AlertBadge.tsx";
 
 export type {
   SpecCriterion,
