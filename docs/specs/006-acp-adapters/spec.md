@@ -284,7 +284,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - On Windows, the kill uses `%SystemRoot%\System32\taskkill.exe /PID <pid> /T /F`, by absolute path and never found on `PATH`. This also ends the `node` process behind a `.cmd`.
     - On other systems, only the direct child is killed in v1.
     - Dropping an `AcpSession` does the same, without the wait.
-  - **Limit:** an `AcpManager` holds at most 8 sessions at once. A ninth start fails with `TooManySessions`.
+  - **Limit:** an `AcpManager` holds at most 8 sessions at once. `AcpManager::start(profile_id, folder, task: Option<TaskId>, sink)` starts one. A ninth start fails with `TooManySessions`.
   - Tests, using the fake agent of C-74:
     - `c73_profiles_are_fixed`;
     - `c73_fake_profile_needs_feature_and_env`;
@@ -294,7 +294,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `c73_stop_kills_process_tree`, where the fake agent starts a child that sleeps, and after `stop()` neither process is alive;
     - `c73_stderr_flood_does_not_block`;
     - `c73_session_cap`.
-  - **Shared helpers:** the crate exposes `colmena_acp::process::resolve_program(name) -> Result<PathBuf, AcpError>` and `colmena_acp::process::kill_tree(&mut Child)`, which carry the lookup and stop rules above. Feature 007's Claude Code launcher reuses them, so the rules live in one place.
+  - **Shared helpers:** the crate exposes `colmena_acp::process::resolve_program(name, search_path: Option<&OsStr>) -> Result<PathBuf, AcpError>`, where `search_path` replaces `PATH` for tests, and `colmena_acp::process::kill_tree(&mut Child)`, which carry the lookup and stop rules above. Feature 007's Claude Code launcher reuses them, so the rules live in one place.
 
 - **C-74: Fake agent and end to end.**
   - **Binary:** the crate has a binary `colmena-acp-fake`, which needs the non-default feature `fake-agent` (`required-features`), so it is never built for releases.

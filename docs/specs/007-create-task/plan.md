@@ -7,7 +7,7 @@ core/src/tasks/mod.rs                    TaskRegistry, TaskRecord, Lifecycle, Ta
 core/src/tasks/store.rs                  JSON file, atomic write, corrupt-file backup (C-79)
 core/src/tasks/slug.rs                   slug from title, suffixes (C-80)
 adapters/claude-hooks/launcher/          crate colmena-claude-launcher (C-84, C-85)
-adapters/claude-hooks/src/settings.rs    hooks block shared by print-settings and the launcher
+adapters/claude-hooks/src/settings.rs    hooks block, in a new library target of colmena-claude-hooks, shared by print-settings and the launcher
 apps/desktop/src-tauri/                  registries, run state, task_* commands (C-86, C-87)
 apps/desktop/src/                        tasks panel (C-88)
 tests/e2e/                               c89_task_with_fake_agent (C-89)
