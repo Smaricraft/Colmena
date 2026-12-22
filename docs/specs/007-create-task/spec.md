@@ -223,7 +223,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
       - If starting fails, the task is kept with run state `Failed`, and can be started again;
     - `task_start(repo, id)` and `task_stop(repo, id)`;
     - `task_remove(repo, id, force, delete_branch)`, which first stops the agent;
-    - `task_adopt(repo, path, title, profile)`.
+    - `task_adopt(repo, path, title, profile)`. The app derives `agent` from the C-86 table for that profile.
   - **`repo`:** every command after `task_open_repo` takes the canonical path that `RepoView.repo` returned. Any other value gives `Repository not open`.
   - **Views:**
     - `RepoView { repo: String, tasks: Vec<TaskView>, orphans: Vec<OrphanView>, recovered_from: Option<String>, read_only: bool }`;
@@ -265,7 +265,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
     For an ACP task, the row also has `Open session`, which selects the session in the 006 panel.
   - **Removing:** a confirmation dialog with `force` and `delete_branch` checkboxes, both off by default. It shows feature 004 errors such as `Dirty` in plain words.
   - **Claude Code tasks:** the row says that Claude Code runs in its own window. When `own_hooks` is true, it adds `using your own hook settings`.
-  - **Orphans:** a section listing them, each with `Remove`, plus `Adopt` when it is adoptable.
+  - **Orphans:** a section listing them, each with `Adopt` when it is adoptable. To remove an orphan, the user adopts it and then removes the task. A non-adoptable orphan only shows its path and branch, and the user can remove it with git.
   - Test: a component test, `c88_tasks_panel`, next to the source, with a mocked `invoke`.
 
 ### End-to-end (T4)
