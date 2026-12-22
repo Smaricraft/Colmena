@@ -5,6 +5,16 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 | Date and time | Who | What |
 | --- | --- | --- |
 | 2026-12-21 | claude (worker) | Branch `claude/event-bus` (#25, stacked on #22): `BusItem`, `BusFrame` and `validate_*` in contracts; `colmena_core::bus::EventBus` (tokio broadcast, snapshot under the publish lock) and `colmena_core::demo::DemoAgents`. C-23 to C-28 green locally, C-27 p95 about 0.1 ms in release; waiting for the reviewer and Grok Bot. |
+| 2026-12-21 | claude (orchestrator) | Spec 011 (spec reader, test links, traffic light; C-53 to C-66) and the `spec/` crate skeleton, so Grok Bot can build T1 to T3 overnight in parallel. |
+| 2026-12-21 | opencode | Branch `opencode/dev-guide-elevated` (#35): troubleshooting entry in `docs/development.md` for elevated shells and the e2e test (`DevToolsActivePort file doesn't exist`), with the WebView2 HKLM policy `reg add` and `reg delete` commands. |
+| 2026-12-21 | claude (orchestrator) | `docs/how-we-work.md`: plain-language explanation of the AI team workflow, linked from README. |
+| 2026-12-21 | claude (worker) | Branch `claude/ci-hardening` (#31): actions pinned to SHAs, 7-day e2e log retention, PR-only cancel-in-progress, release C-27 perf step. |
+| 2026-12-21 | claude (orchestrator) | README links the development guide; Antigravity nearly out of tokens, docs go to OpenCode. |
+| 2026-12-21 | antigravity | Branch `antigravity/dev-guide` (#8): Windows development guide in `docs/development.md` (C-13); checked prerequisites, `pnpm install --frozen-lockfile`, frontend build, `cargo fmt`, `cargo clippy`, `cargo test --workspace`, `pnpm lint`, and `pnpm test`. |
+| 2026-12-21 | claude (worker) | Branch `claude/ci-windows` (#7, PR #14): Windows CI workflow (C-11), the AGENTS.md "Commands" section (C-12) and stale root `Cargo.toml` comment removed. e2e fixed on `windows-latest`: the runner is elevated, so WebView2 158 ignored msedgedriver's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; CI now sets the HKLM `AdditionalBrowserArguments` policy. Full CI green. |
+| 2026-12-21 | claude (orchestrator) | Decision 0004 (bus frames and IPC handshake contracts). |
+| 2026-12-21 | claude (orchestrator) | Spec 005 (Claude Code hooks and the local IPC channel, C-41 to C-52). |
+| 2026-12-21 | claude (orchestrator) | Spec 004 (worktree management in the core, C-33 to C-40). |
 | 2026-12-21 | claude (worker) | Branch `claude/contracts-v1` (#19): `Event` and `Message` v1 with `parse_event`/`parse_message`, generated TS and JSON Schema, fixtures, safe generator paths. C-14 to C-22 green locally; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (orchestrator) | Spec 003 (event bus, UI channel, demo mode, C-23 to C-32). |
 | 2026-12-21 | claude (orchestrator) | Spec 002 (contracts v1, C-14 to C-22) and decision 0003 (event and message format v1). |
