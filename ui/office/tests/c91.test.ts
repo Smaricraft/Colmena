@@ -43,6 +43,8 @@ describe("c91_package_exports", () => {
     "worstLight",
     "alertText",
     "DEFAULT_ALERT_SETTINGS",
+    "FirstRunWizard",
+    "DisconnectDialog",
   ] as const;
 
   it("exports every public name for C-92 through C-100, C-116 and C-122", () => {

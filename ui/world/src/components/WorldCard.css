@@ -1,1 +1,66 @@
-/* Placeholder: T4 styles the floating card. */
+.colmena-world-card {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+  width: min(20rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.colmena-world-card-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.colmena-world-card-details {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.colmena-world-card-detail {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.colmena-world-card-detail dt {
+  margin: 0;
+  color: #6b7280;
+}
+
+.colmena-world-card-detail dd {
+  margin: 0;
+}
+
+.colmena-world-card-criteria {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.colmena-world-card-no-criteria {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.colmena-world-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.colmena-world-card-btn {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  background: #f9fafb;
+  cursor: pointer;
+}
