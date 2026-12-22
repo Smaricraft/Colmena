@@ -33,7 +33,7 @@ export function orthographicZoomForLayout(layout: WorldLayout): number {
   return orthographicZoomForSlab(slabW, slabD);
 }
 
-/** Only agents in the LOBBY_BUCKET room; a task whose id is lobby is still kind task. */
+/** Lobby tile colour uses Room.kind only, not id or label. */
 export function isLobbyRoom(room: Room): boolean {
   return room.kind === "lobby";
 }

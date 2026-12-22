@@ -4,6 +4,9 @@ import type { PlacedAgent, Room, WorldAgent, WorldLayout } from "./types.ts";
 /** Internal map key for the lobby; no task id can equal this string. */
 const LOBBY_BUCKET = "\0colmena:world:lobby";
 
+/** Public room id for the lobby; no task room uses the empty string. */
+export const LOBBY_ROOM_ID = "";
+
 const AGENT_CAP = 200;
 const TASK_ROOM_CAP = 32;
 const SLOTS_PER_ROOM = 12;
@@ -22,17 +25,26 @@ function slotOffset(j: number): { x: number; z: number } {
   };
 }
 
+function taskRoomId(agent: WorldAgent): string | undefined {
+  if (agent.task === undefined || agent.task.length === 0) {
+    return undefined;
+  }
+  return agent.task;
+}
+
 function roomForAgent(
   agent: WorldAgent,
   byId: Map<string, WorldAgent>,
 ): string {
-  if (agent.task) {
-    return agent.task;
+  const ownTask = taskRoomId(agent);
+  if (ownTask !== undefined) {
+    return ownTask;
   }
   if (agent.parentId) {
     const parent = byId.get(agent.parentId);
-    if (parent?.task) {
-      return parent.task;
+    const parentTask = parent ? taskRoomId(parent) : undefined;
+    if (parentTask !== undefined) {
+      return parentTask;
     }
   }
   return LOBBY_BUCKET;
@@ -76,7 +88,7 @@ export function layoutBuilding(input: LayoutBuildingInput): WorldLayout {
   }> = [];
   if (lobbyAgents.length > 0) {
     roomMetas.push({
-      id: "lobby",
+      id: LOBBY_ROOM_ID,
       kind: "lobby",
       label: "Lobby",
       agents: lobbyAgents,

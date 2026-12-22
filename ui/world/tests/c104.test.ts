@@ -4,7 +4,7 @@ import {
   agentKindLabel,
   postureAndMarker,
 } from "../src/model/labels.ts";
-import { layoutBuilding } from "../src/model/layout.ts";
+import { layoutBuilding, LOBBY_ROOM_ID } from "../src/model/layout.ts";
 import { worldAgent } from "./helpers.ts";
 
 describe("c104_empty_input", () => {
@@ -29,16 +29,15 @@ describe("c104_rooms_by_task_and_lobby", () => {
       ],
     });
     const rooms = layout.floors[0].rooms;
-    expect(rooms.map((r) => r.id)).toEqual(["lobby", "task-a", "task-b"]);
+    expect(rooms.map((r) => r.id)).toEqual([LOBBY_ROOM_ID, "task-a", "task-b"]);
     expect(rooms[0].label).toBe("Lobby");
     expect(rooms[0].kind).toBe("lobby");
     expect(rooms.slice(1).every((r) => r.kind === "task")).toBe(true);
     expect(layout.floors[0].name).toBe("Demo");
+    expect(layout.agents.find((a) => a.id === "l")?.roomId).toBe(LOBBY_ROOM_ID);
   });
-});
 
-describe("c104_task_named_lobby_not_merged", () => {
-  it("keeps task lobby separate from the real lobby", () => {
+  it("separates a task named lobby from the real lobby and assigns distinct roomIds", () => {
     const layout = layoutBuilding({
       projectName: "P",
       agents: [
@@ -48,16 +47,19 @@ describe("c104_task_named_lobby_not_merged", () => {
     });
     const rooms = layout.floors[0].rooms;
     expect(rooms).toHaveLength(2);
-    const lobbyRoom = rooms.find((r) => r.label === "Lobby");
-    const taskRoom = rooms.find((r) => r.label === "lobby");
-    expect(lobbyRoom?.kind).toBe("lobby");
-    expect(taskRoom?.kind).toBe("task");
+    const lobbyRoom = rooms.find((r) => r.kind === "lobby");
+    const taskRoom = rooms.find((r) => r.kind === "task" && r.id === "lobby");
+    expect(lobbyRoom?.id).toBe(LOBBY_ROOM_ID);
+    expect(lobbyRoom?.label).toBe("Lobby");
+    expect(taskRoom?.label).toBe("lobby");
     expect(lobbyRoom?.agentIds).toEqual(["no-task"]);
     expect(taskRoom?.agentIds).toEqual(["task-lobby"]);
+    expect(layout.agents.find((a) => a.id === "no-task")?.roomId).toBe(
+      LOBBY_ROOM_ID,
+    );
     expect(layout.agents.find((a) => a.id === "task-lobby")?.roomId).toBe(
       "lobby",
     );
-    expect(layout.agents.find((a) => a.id === "no-task")?.roomId).toBe("lobby");
   });
 });
 
@@ -82,7 +84,32 @@ describe("c104_subagent_uses_parent_room", () => {
         worldAgent({ id: "child", parentId: "parent" }),
       ],
     });
-    expect(layout.agents.find((a) => a.id === "child")?.roomId).toBe("lobby");
+    expect(layout.agents.find((a) => a.id === "child")?.roomId).toBe(
+      LOBBY_ROOM_ID,
+    );
+  });
+
+  it("treats an empty task string as no task for the agent and for parent lookup", () => {
+    const layout = layoutBuilding({
+      projectName: "P",
+      agents: [
+        worldAgent({ id: "empty-task", task: "" }),
+        worldAgent({ id: "parent", task: "" }),
+        worldAgent({ id: "child", parentId: "parent" }),
+      ],
+    });
+    expect(layout.agents.find((a) => a.id === "empty-task")?.roomId).toBe(
+      LOBBY_ROOM_ID,
+    );
+    expect(layout.agents.find((a) => a.id === "child")?.roomId).toBe(
+      LOBBY_ROOM_ID,
+    );
+    expect(layout.floors[0].rooms.every((r) => r.id !== LOBBY_ROOM_ID || r.kind === "lobby")).toBe(
+      true,
+    );
+    expect(
+      layout.floors[0].rooms.filter((r) => r.kind === "task"),
+    ).toHaveLength(0);
   });
 });
 

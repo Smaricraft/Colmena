@@ -19,7 +19,7 @@ export function placedAt(
 ): PlacedAgent {
   return {
     id: agent.id,
-    roomId: agent.task ?? "lobby",
+    roomId: agent.task && agent.task.length > 0 ? agent.task : "",
     x,
     z,
     posture: "standing",

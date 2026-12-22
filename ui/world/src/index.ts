@@ -12,7 +12,11 @@ export type {
 } from "./model/types.ts";
 
 export { activityLabel, agentKindLabel } from "./model/labels.ts";
-export { layoutBuilding, type LayoutBuildingInput } from "./model/layout.ts";
+export {
+  layoutBuilding,
+  LOBBY_ROOM_ID,
+  type LayoutBuildingInput,
+} from "./model/layout.ts";
 export { envelopeFlights } from "./model/flights.ts";
 export { makeSampleWorld } from "./sample.ts";
 export { useSeenMessages } from "./hooks/useSeenMessages.ts";

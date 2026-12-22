@@ -26,7 +26,7 @@ function placed(overrides: {
   });
   return {
     id: overrides.id,
-    roomId: "lobby",
+    roomId: "",
     x: overrides.x ?? 1,
     z: overrides.z ?? 2,
     posture: overrides.posture ?? "standing",

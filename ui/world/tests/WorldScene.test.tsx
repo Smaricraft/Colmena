@@ -64,14 +64,14 @@ function tileMaterialHex(group: TestInstance): string {
   return `#${material.color.getHexString()}`;
 }
 
-describe("c107_lobby_tile_color", () => {
+describe("c107_lobby_colour_by_kind", () => {
   let createRenderer: typeof import("@react-three/test-renderer").create;
 
   beforeAll(async () => {
     ({ create: createRenderer } = await import("@react-three/test-renderer"));
   });
 
-  it("colors only the real lobby when agents without a task share a floor with task lobby", async () => {
+  it("paints kind lobby #93c5fd and kind task #e2e8f0 even when id is lobby", async () => {
     const agents = [
       worldAgent({ id: "idle" }),
       worldAgent({ id: "worker", task: "lobby" }),
@@ -83,35 +83,33 @@ describe("c107_lobby_tile_color", () => {
 
     const rooms = layout.floors[0].rooms;
     const lobbyIndex = rooms.findIndex((r) => r.kind === "lobby");
-    const taskLobbyIndex = rooms.findIndex((r) => r.kind === "task" && r.id === "lobby");
-    expect(lobbyIndex).toBeGreaterThanOrEqual(0);
-    expect(taskLobbyIndex).toBeGreaterThanOrEqual(0);
-
-    const lobbyGroup = findByName(
-      renderer.scene,
-      roomGroupName(rooms[lobbyIndex], lobbyIndex),
+    const taskLobbyIndex = rooms.findIndex(
+      (r) => r.kind === "task" && r.id === "lobby",
     );
-    const taskGroup = findByName(
-      renderer.scene,
-      roomGroupName(rooms[taskLobbyIndex], taskLobbyIndex),
-    );
-    expect(tileMaterialHex(lobbyGroup!)).toBe("#93c5fd");
-    expect(tileMaterialHex(taskGroup!)).toBe("#e2e8f0");
+    expect(tileMaterialHex(
+      findByName(renderer.scene, roomGroupName(rooms[lobbyIndex], lobbyIndex))!,
+    )).toBe("#93c5fd");
+    expect(tileMaterialHex(
+      findByName(
+        renderer.scene,
+        roomGroupName(rooms[taskLobbyIndex], taskLobbyIndex),
+      )!,
+    )).toBe("#e2e8f0");
   });
 
-  it("uses no lobby tile color when only a task named lobby is present", async () => {
+  it("paints #e2e8f0 when label is Lobby but kind is task", async () => {
     const layout = layoutBuilding({
       projectName: "P",
-      agents: [worldAgent({ id: "worker", task: "lobby" })],
+      agents: [worldAgent({ id: "worker", task: "Lobby" })],
     });
     const { Building } = await import("../src/scene/Building.tsx");
     const renderer = await createRenderer(<Building layout={layout} />);
     await renderer.advanceFrames(1, 1);
 
-    const rooms = layout.floors[0].rooms;
-    expect(rooms).toHaveLength(1);
-    expect(rooms[0].kind).toBe("task");
-    const group = findByName(renderer.scene, roomGroupName(rooms[0], 0));
+    const room = layout.floors[0].rooms[0];
+    expect(room.kind).toBe("task");
+    expect(room.label).toBe("Lobby");
+    const group = findByName(renderer.scene, roomGroupName(room, 0));
     expect(tileMaterialHex(group!)).toBe("#e2e8f0");
   });
 });
