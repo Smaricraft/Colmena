@@ -3,9 +3,9 @@
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | T1 (#54). Package, view model and pure functions | Grok Bot Coder (then `ui`) | `grokbot/feat-office-model` | `ui/office/` | C-91 to C-94 | — |
-| T2. Office shell and agent roster | Grok Bot Coder (then `ui`) | `grokbot/feat-office-roster` | `ui/office/src/components/` (`OfficeShell`, `AgentRoster`), `src/index.ts` | C-95, C-96 | T1 |
-| T3. Timeline | Grok Bot Coder (then `ui`) | `grokbot/feat-office-timeline` | `ui/office/src/components/` (`Timeline`, `TimelinePanel`), `src/index.ts` | C-97, C-98 | T1 |
-| T4. Agent panel | Grok Bot Coder (then `ui`) | `grokbot/feat-office-agent-panel` | `ui/office/src/components/` (`AgentPanel`), `src/index.ts` | C-99, C-100 | T1 |
+| T2 (#61). Office shell and agent roster | Grok Bot Coder (then `ui`) | `grokbot/feat-office-roster` | `ui/office/src/components/` (`OfficeShell`, `AgentRoster`), `src/index.ts` | C-95, C-96 | T1 |
+| T3 (#62). Timeline | Grok Bot Coder (then `ui`) | `grokbot/feat-office-timeline` | `ui/office/src/components/` (`Timeline`, `TimelinePanel`), `src/index.ts` | C-97, C-98 | T1 |
+| T4 (#63). Agent panel | Grok Bot Coder (then `ui`) | `grokbot/feat-office-agent-panel` | `ui/office/src/components/` (`AgentPanel`), `src/index.ts` | C-99, C-100 | T1 |
 | T5. The office in the app | Cursor (`ui`; Composer or Grok only) | `cursor/office-in-app` | `apps/desktop/` | C-101 | T1 to T4, 002, 003 T2 |
 | T6. End-to-end office test | OpenCode (`tests` chain; Copilot skipped) | `opencode/e2e-office` | `tests/e2e/` | C-102 | T5 |
 

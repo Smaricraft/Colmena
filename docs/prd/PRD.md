@@ -43,7 +43,7 @@ Full profiles: `docs/specs/users/profiles.md`. User stories: `docs/specs/users/s
 
 ## Features (one spec per feature in `docs/specs/`)
 
-In build order. Specs so far: `001` to `007`, `009`, `011` and `012`; the rest are written as each one starts.
+In build order. Specs so far: `001` to `007`, `009` to `012`; the rest are written as each one starts.
 
 | Id | Feature | Spec | Stories |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ In build order. Specs so far: `001` to `007`, `009`, `011` and `012`; the rest a
 | 007 | Create a task: worktree plus agent | `docs/specs/007-create-task/` | US-03 |
 | 008 | MCP switchboard: `delegate`, `ask`, `deliver` | — | US-05, US-06 |
 | 009 | 2D office: agents, timeline, agent panel | `docs/specs/009-office-2d/` | US-04, US-06 |
-| 010 | Communications panel and alerts | — | US-07, US-08 |
+| 010 | Communications panel and alerts | `docs/specs/010-communications/` | US-07, US-08 |
 | 011 | Spec panel and criteria traffic light | `docs/specs/011-spec-traffic-light/` | US-09, US-10, US-11 |
 | 012 | Simple 3D world | `docs/specs/012-world-3d/` | US-01, US-12 |
 | 013 | First-run assistant and reversible project connection | — | US-15 |
