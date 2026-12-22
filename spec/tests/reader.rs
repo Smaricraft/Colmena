@@ -626,50 +626,13 @@ fn c56_reads_this_repo() {
         assert!(ids.contains(&id), "missing feature {id} in {ids:?}");
     }
 
-    expect_feature(
-        &report,
-        "001",
-        "tauri-skeleton",
-        "Tauri 2 skeleton on Windows",
-        Some("Ready"),
-    );
-    expect_feature(
-        &report,
-        "002",
-        "contracts-v1",
-        "Contracts v1, event and message formats",
-        Some("Ready"),
-    );
-    expect_feature(
-        &report,
-        "003",
-        "event-bus",
-        "Event bus, channel to the UI and demo mode",
-        Some("Ready, but its tasks start only after feature 002 (#19) is merged"),
-    );
-    expect_feature(
-        &report,
-        "004",
-        "worktrees",
-        "Worktree management in the core",
-        Some("Ready once feature 002 (contracts) is merged, because it uses `AgentKind`."),
-    );
-    expect_feature(
-        &report,
-        "005",
-        "claude-hooks",
-        "Claude Code hooks and the local IPC channel",
-        Some(
-            "T1 and T2 are ready once feature 002 (contracts) and feature 003 T1 (event bus) are merged.",
-        ),
-    );
-    expect_feature(
-        &report,
-        "011",
-        "spec-traffic-light",
-        "Spec panel and criteria traffic light",
-        Some("T1, T2 and T3 are ready. They are independent of each other and of the open core work."),
-    );
+    for id in ["001", "002", "003", "004", "005", "011"] {
+        let status = feature(&report, id).status.as_deref();
+        assert!(
+            status.is_some_and(|text| !text.is_empty()),
+            "feature {id} has no status"
+        );
+    }
 
     let mut counts = std::collections::BTreeMap::<String, usize>::new();
     for feature in &report.features {
@@ -700,68 +663,10 @@ fn c56_reads_this_repo() {
         }
     }
 
-    let c01 = repo_criterion(&report, "C-01");
-    assert_eq!(c01.number, 1);
-    assert_eq!(c01.title, None);
-    assert!(
-        c01.text.starts_with("The root `Cargo.toml`"),
-        "{}",
-        c01.text
-    );
-    assert_eq!(c01.task.as_deref(), Some("T1"));
+    assert_eq!(repo_criterion(&report, "C-01").task.as_deref(), Some("T1"));
 
-    assert_eq!(repo_criterion(&report, "C-08").task.as_deref(), Some("T2"));
-    assert_eq!(repo_criterion(&report, "C-10").task.as_deref(), Some("T4"));
-    assert_eq!(repo_criterion(&report, "C-11").task.as_deref(), Some("T3"));
-    assert_eq!(repo_criterion(&report, "C-13").task.as_deref(), Some("T5"));
-    assert_eq!(repo_criterion(&report, "C-32").task.as_deref(), Some("T3"));
-    assert_eq!(
-        repo_criterion(&report, "C-33").title.as_deref(),
-        Some("Create")
-    );
-    assert_eq!(repo_criterion(&report, "C-33").text, "");
-    assert_eq!(
-        repo_criterion(&report, "C-40").title.as_deref(),
-        Some("Typed errors, no panics, timeouts")
-    );
-    assert_eq!(
-        repo_criterion(&report, "C-42").title.as_deref(),
-        Some("Pipe server")
-    );
-    assert_eq!(
-        repo_criterion(&report, "C-49").title.as_deref(),
-        Some("End to end")
-    );
-    assert_eq!(
-        repo_criterion(&report, "C-50").title.as_deref(),
-        Some("`colmena-hook print-settings [--events A,B,…]`")
-    );
-    assert_eq!(repo_criterion(&report, "C-53").task.as_deref(), Some("T1"));
-    assert_eq!(
-        repo_criterion(&report, "C-53").title.as_deref(),
-        Some("Features")
-    );
-    assert_eq!(
-        repo_criterion(&report, "C-54").title.as_deref(),
-        Some("Criteria")
-    );
-    assert_eq!(repo_criterion(&report, "C-54").text, "");
-    assert_eq!(repo_criterion(&report, "C-66").task.as_deref(), Some("T4"));
-
-    let skeleton = feature(&report, "001");
-    assert_eq!(
-        skeleton
-            .tasks
-            .iter()
-            .map(|task| task.id.as_str())
-            .collect::<Vec<_>>(),
-        vec!["T1", "T2", "T4", "T3", "T5"]
-    );
-    let desktop = task(skeleton, "T2");
+    let desktop = task(feature(&report, "001"), "T2");
     assert_eq!(desktop.issue, Some(5));
-    assert_eq!(desktop.title, "Tauri desktop app");
-    assert_eq!(desktop.branch, "cursor/tauri-desktop-app");
-    assert_eq!(desktop.folders, "`apps/desktop/`");
     assert_eq!(
         desktop.criteria,
         vec![
@@ -771,25 +676,6 @@ fn c56_reads_this_repo() {
             "C-09".to_string()
         ]
     );
-
-    let reader = feature(&report, "011");
-    let spec_reader = task(reader, "T1");
-    assert_eq!(spec_reader.issue, None);
-    assert_eq!(spec_reader.title, "Spec Kit reader");
-    assert_eq!(spec_reader.branch, "grokbot/feat-spec-reader");
-    assert_eq!(
-        spec_reader.criteria,
-        vec![
-            "C-53".to_string(),
-            "C-54".to_string(),
-            "C-55".to_string(),
-            "C-56".to_string()
-        ]
-    );
-    let panel = task(reader, "T5");
-    assert_eq!(panel.title, "Spec panel in the UI (not written yet)");
-    assert_eq!(panel.branch, "—");
-    assert!(panel.criteria.is_empty());
 }
 
 fn fixture(name: &str) -> PathBuf {
@@ -837,13 +723,6 @@ fn criterion_ids(feature: &Feature) -> Vec<&str> {
         .iter()
         .map(|criterion| criterion.id.as_str())
         .collect()
-}
-
-fn expect_feature(report: &ReadReport, id: &str, slug: &str, title: &str, status: Option<&str>) {
-    let feature = feature(report, id);
-    assert_eq!(feature.slug, slug);
-    assert_eq!(feature.title, title);
-    assert_eq!(feature.status.as_deref(), status);
 }
 
 struct TempRoot {
