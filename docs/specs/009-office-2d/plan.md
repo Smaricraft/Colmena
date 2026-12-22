@@ -50,7 +50,7 @@ apps/desktop  App.tsx  ──►  buildRoster(events, now)
                               tasks:          <TasksPanel/> (007 T3) or undefined
                               agent:          <AgentRoster/> + <AgentPanel/>
                               communications: <TimelinePanel/>
-                              spec:           undefined (011 T5)
+                              spec:           <SpecPanel/> (011 T6, wired by 011 T7)
 ```
 
 How `useBusItems` exposes events and messages is fixed in feature 003 (C-30). T5 reads that API before wiring, and splits `BusItem`s by their tag if that is what it returns.

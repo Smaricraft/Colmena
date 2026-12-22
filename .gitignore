@@ -29,7 +29,7 @@ pnpm-debug.log*
 Thumbs.db
 
 # Colmena test results read by the spec panel (feature 011, C-117)
-.colmena/
+/.colmena/
 
 # Claude Code local settings
 .claude/settings.local.json

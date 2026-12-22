@@ -15,7 +15,7 @@ The 2D office is the view where the user works. It has four panels, as in `docs/
 1. **Tasks:** the board of tasks. Feature 007 T3 builds its first version, the tasks panel.
 2. **Agent:** one agent in detail.
 3. **Communications:** the order tree and the message list. Feature 010 fills it in.
-4. **Spec:** the acceptance criteria and their traffic light. Feature 011 T5 fills it in.
+4. **Spec:** the acceptance criteria and their traffic light. Feature 011 T6 and T7 fill it in.
 
 This feature delivers:
 - the office shell with its four panels;
@@ -225,7 +225,7 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
   - The roster sits at the top of the Agent panel. Selecting an agent, in the roster or the timeline, shows it in `AgentPanel`. The selection is kept while that agent is still in the roster.
   - The timeline goes in the Communications panel until feature 010 adds the order tree next to it.
   - The Tasks panel holds feature 007 T3's tasks panel when it is merged, and is empty before that.
-  - The Spec panel stays empty until feature 011 T5.
+  - The Spec panel stays empty until feature 011 T7 wires it.
   - The C-31 demo toggle and debug list stay, below the office, with the same test ids, so C-32 keeps passing.
   - Tests in `apps/desktop`: `c101_contract_types_assignable`, `c101_selecting_agent_shows_panel` (with a mocked bus client), and the existing `c31_debug_list_renders_items`, still passing.
 
@@ -244,6 +244,6 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
 | The agent's chat: sending a prompt to an ACP agent and reading its answer | Feature 006 T4 builds the first version; it moves into the Agent panel in feature 014. |
 | The diff of an agent's worktree | Feature 014. |
 | The order tree, and alerts | Feature 010. |
-| The spec panel | Feature 011 T5. |
+| The spec panel | Feature 011 T6 and T7. |
 | Storing events across restarts | A later feature; the office shows only what the bus holds (C-30 keeps the last 1,000 items). |
 | Agent avatars and themes | Not planned. |
