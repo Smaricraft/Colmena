@@ -133,7 +133,8 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `agent.id` is `<profile>:<session>`, where `<session>` is a UUID v7 that Colmena makes when the session starts. The agent's own `sessionId` is never used;
     - `agent.kind` and `agent.name` come from the profile (C-73);
     - `worktree` is the canonical session folder, omitted when it is longer than 255 characters;
-    - `branch` is read from the folder's git `HEAD` file, with the rules of C-46.
+    - `branch` is read from the folder's git `HEAD` file, with the rules of C-46;
+    - `task` is the session's task id when one was given to `AcpSession::start`, and is omitted otherwise (feature 007).
 
   | What happens | `kind` | `activity` | `tool` |
   | --- | --- | --- | --- |
@@ -179,6 +180,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `c71_tool_name_rule`;
     - `c71_tool_call_state`, covering a first sight already finished, an update for an unseen id, and remembered kind and location;
     - `c71_ids_ignore_agent_session_id`;
+    - `c71_task_on_every_event`;
     - `c71_session_ended_once`;
     - `c71_rate_limit`.
 
@@ -253,7 +255,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
 
 ### Processes and fake agent (T3)
 
-- **C-73: Launch profiles and processes.** `AcpSession::start(profile, folder, sink)` starts the agent and runs `AcpClient::connect`. v1 targets Windows; other systems compile and run with the limits noted below.
+- **C-73: Launch profiles and processes.** `AcpSession::start(profile, folder, task: Option<TaskId>, sink)` starts the agent and runs `AcpClient::connect`. v1 targets Windows; other systems compile and run with the limits noted below.
   - **Profiles** are fixed in code. The webview names a profile by id, and never sends a program or its arguments:
 
     | Profile id | Program | Arguments | `agent.kind` | `agent.name` |
@@ -292,6 +294,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - `c73_stop_kills_process_tree`, where the fake agent starts a child that sleeps, and after `stop()` neither process is alive;
     - `c73_stderr_flood_does_not_block`;
     - `c73_session_cap`.
+  - **Shared helpers:** the crate exposes `colmena_acp::process::resolve_program(name) -> Result<PathBuf, AcpError>` and `colmena_acp::process::kill_tree(&mut Child)`, which carry the lookup and stop rules above. Feature 007's Claude Code launcher reuses them, so the rules live in one place.
 
 - **C-74: Fake agent and end to end.**
   - **Binary:** the crate has a binary `colmena-acp-fake`, which needs the non-default feature `fake-agent` (`required-features`), so it is never built for releases.

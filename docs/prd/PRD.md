@@ -43,7 +43,7 @@ Full profiles: `docs/specs/users/profiles.md`. User stories: `docs/specs/users/s
 
 ## Features (one spec per feature in `docs/specs/`)
 
-In build order. Specs so far: `001` to `006` and `011`; the rest are written as each one starts.
+In build order. Specs so far: `001` to `007` and `011`; the rest are written as each one starts.
 
 | Id | Feature | Spec | Stories |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ In build order. Specs so far: `001` to `006` and `011`; the rest are written as 
 | 004 | Worktree management in the core | `docs/specs/004-worktrees/` | US-03 |
 | 005 | Claude Code hooks adapter | `docs/specs/005-claude-hooks/` | US-02 |
 | 006 | ACP adapters: Grok Build and OpenCode | `docs/specs/006-acp-adapters/` | US-02, US-04 |
-| 007 | Create a task: worktree plus agent | — | US-03 |
+| 007 | Create a task: worktree plus agent | `docs/specs/007-create-task/` | US-03 |
 | 008 | MCP switchboard: `delegate`, `ask`, `deliver` | — | US-05, US-06 |
 | 009 | 2D office: agents, timeline, agent panel | — | US-04, US-06 |
 | 010 | Communications panel and alerts | — | US-07, US-08 |

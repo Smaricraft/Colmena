@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-22 | claude (orchestrator) | Spec 007 (create a task: worktree plus agent; C-79 to C-90): task registry in the core, Claude Code launcher with `--settings` and `COLMENA_TASK`, tasks panel. Amends 005 C-46 and 006 C-71/C-73 to carry the task id. |
 | 2026-12-22 | claude (orchestrator) | Merged #16, #41, #42, #43, #45 and #46 (spec 006). Overnight issues for Grok Bot: #47 (011-T4 `colmena-spec check`) #48 (TypeScript strings in the test scanner) and #50 (high `parse5` advisory in dev dependencies). New `grokbuild` label. |
 | 2026-12-22 | claude (orchestrator) | Spec 006 (ACP adapters for Grok Build and OpenCode; C-67 to C-78): in-app ACP client, privacy rules, fixed launch profiles, fake agent for tests. |
 | 2026-12-21 | grokbot | Branch `grokbot/fix-e2e-dev-dependencies`: upgraded `@colmena/e2e` WebdriverIO packages from 9.x to 10.2.0; `pnpm audit --audit-level=moderate` went from 16 advisories (5 high, 10 moderate, 1 low) to 7 moderate. Remaining `css-what`, `glob` and `minimatch` advisories need root `pnpm.overrides`. Windows CI `c10_smoke` passed on this branch. |
