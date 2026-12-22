@@ -6,11 +6,11 @@ import { AlertsPanel } from "../src/components/AlertsPanel.tsx";
 import { alertText, type Alert } from "../src/model/alerts.ts";
 
 function names(id: string): string {
-  const map: Record<string, string> = {
-    a: "Alpha",
-    b: "Beta",
-  };
-  return map[id] ?? id;
+  const map = new Map<string, string>([
+    ["a", "Alpha"],
+    ["b", "Beta"],
+  ]);
+  return map.get(id) ?? id;
 }
 
 function sampleAlerts(): Alert[] {
@@ -228,5 +228,44 @@ describe("c124_text_is_plain", () => {
     expect(screen.getByText(`Go to ${malicious}`)).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("b")).toBeNull();
+  });
+
+  it("renders prototype-like alert and agent ids and passes them to callbacks", async () => {
+    const user = userEvent.setup();
+    const onSelectAgent = vi.fn();
+    const onSelectMessage = vi.fn();
+    const onDismiss = vi.fn();
+    const alerts: Alert[] = [
+      {
+        id: "__proto__",
+        kind: "unanswered_order",
+        time: Date.parse("2026-12-22T10:30:00Z"),
+        agents: ["constructor", "constructor"],
+        messageId: "toString",
+        parts: [{ agent: "constructor" }, " waits"],
+      },
+    ];
+
+    render(
+      <AlertsPanel
+        alerts={alerts}
+        agentName={(id) => id}
+        onSelectAgent={onSelectAgent}
+        onSelectMessage={onSelectMessage}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    const row = screen.getByTestId("alert");
+    expect(row).toHaveAttribute("data-alert-id", "__proto__");
+    expect(screen.getByText("constructor waits")).toBeInTheDocument();
+    const goButtons = screen.getAllByRole("button", { name: "Go to constructor" });
+    expect(goButtons).toHaveLength(2);
+    await user.click(goButtons[0]!);
+    expect(onSelectAgent).toHaveBeenCalledWith("constructor");
+    await user.click(screen.getByRole("button", { name: "Show message" }));
+    expect(onSelectMessage).toHaveBeenCalledWith("toString");
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onDismiss).toHaveBeenCalledWith("__proto__");
   });
 });

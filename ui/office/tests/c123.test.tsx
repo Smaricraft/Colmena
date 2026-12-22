@@ -8,12 +8,12 @@ import { message } from "./helpers.ts";
 const NOW = Date.parse("2026-12-22T12:00:00Z");
 
 function names(id: string): string {
-  const map: Record<string, string> = {
-    a: "Alpha",
-    b: "Beta",
-    c: "Gamma",
-  };
-  return map[id] ?? id;
+  const map = new Map<string, string>([
+    ["a", "Alpha"],
+    ["b", "Beta"],
+    ["c", "Gamma"],
+  ]);
+  return map.get(id) ?? id;
 }
 
 function nestedRoots(): OrderNode[] {
@@ -360,12 +360,105 @@ describe("c123_empty_state", () => {
       <OrderTree roots={[]} agentName={names} onSelectMessage={() => {}} />,
     );
 
-    expect(
-      screen.getByText(
-        "No messages yet. Orders, questions and deliveries between agents appear here.",
-      ),
-    ).toBeInTheDocument();
+    const empty = screen.getByTestId("order-tree");
+    expect(empty).toHaveTextContent(
+      "No messages yet. Orders, questions and deliveries between agents appear here.",
+    );
+    expect(empty).not.toHaveAttribute("role", "tree");
+    expect(screen.queryByRole("tree")).not.toBeInTheDocument();
     expect(screen.queryAllByTestId("order-node")).toHaveLength(0);
+  });
+});
+
+describe("c123_keeps_collapsed_nodes", () => {
+  it("keeps a collapsed node collapsed across a new roots array and expands a new parent", async () => {
+    const user = userEvent.setup();
+    const first = nestedRoots();
+    const { rerender } = render(
+      <OrderTree roots={first} agentName={names} onSelectMessage={() => {}} />,
+    );
+
+    const nodes = () => screen.getAllByTestId("order-node");
+    nodes()[0]?.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(nodes()[0]).toHaveAttribute("aria-expanded", "false");
+    expect(nodes()).toHaveLength(1);
+
+    rerender(
+      <OrderTree
+        roots={nestedRoots()}
+        agentName={names}
+        onSelectMessage={() => {}}
+      />,
+    );
+    expect(nodes()[0]).toHaveAttribute("aria-expanded", "false");
+    expect(nodes()).toHaveLength(1);
+
+    const withNewParent = buildOrderTree(
+      [
+        message({
+          id: "o1",
+          time: "2026-12-22T10:00:00Z",
+          from: "a",
+          to: "b",
+          kind: "order",
+          text: "Ship the panel",
+        }),
+        message({
+          id: "q1",
+          time: "2026-12-22T10:01:00Z",
+          from: "b",
+          to: "a",
+          kind: "question",
+          text: "Which file?",
+          reply_to: "o1",
+        }),
+        message({
+          id: "n1",
+          time: "2026-12-22T10:02:00Z",
+          from: "a",
+          to: "b",
+          kind: "notice",
+          text: "Use OrderTree.tsx",
+          reply_to: "q1",
+        }),
+        message({
+          id: "o2",
+          time: "2026-12-22T10:03:00Z",
+          from: "a",
+          to: "b",
+          kind: "order",
+          text: "New parent",
+        }),
+        message({
+          id: "q2",
+          time: "2026-12-22T10:04:00Z",
+          from: "b",
+          to: "a",
+          kind: "question",
+          text: "New child",
+          reply_to: "o2",
+        }),
+      ],
+      NOW,
+    ).roots;
+
+    rerender(
+      <OrderTree
+        roots={withNewParent}
+        agentName={names}
+        onSelectMessage={() => {}}
+      />,
+    );
+
+    const byId = new Map(
+      screen
+        .getAllByTestId("order-node")
+        .map((node) => [node.getAttribute("data-message-id"), node]),
+    );
+    expect(byId.get("o1")).toHaveAttribute("aria-expanded", "false");
+    expect(byId.get("o2")).toHaveAttribute("aria-expanded", "true");
+    expect(byId.get("q2")).toBeDefined();
   });
 });
 
@@ -398,5 +491,40 @@ describe("c123_text_is_plain", () => {
     expect(screen.getByText(`${malicious} → ${malicious}`)).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("b")).toBeNull();
+  });
+
+  it("renders prototype-like message and agent ids and passes them to callbacks", async () => {
+    const user = userEvent.setup();
+    const onSelectMessage = vi.fn();
+    const roots = buildOrderTree(
+      [
+        message({
+          id: "__proto__",
+          time: "2026-12-22T10:00:00Z",
+          from: "constructor",
+          to: "toString",
+          kind: "order",
+          text: "plain",
+        }),
+      ],
+      NOW,
+    ).roots;
+
+    render(
+      <OrderTree
+        roots={roots}
+        agentName={(id) => id}
+        onSelectMessage={onSelectMessage}
+      />,
+    );
+
+    const node = screen.getByTestId("order-node");
+    expect(node).toHaveAttribute("data-message-id", "__proto__");
+    expect(node).toHaveTextContent("constructor → toString");
+    await user.click(node);
+    expect(onSelectMessage).toHaveBeenCalledTimes(1);
+    expect(onSelectMessage.mock.calls[0]?.[0]?.id).toBe("__proto__");
+    expect(onSelectMessage.mock.calls[0]?.[0]?.from).toBe("constructor");
+    expect(onSelectMessage.mock.calls[0]?.[0]?.to).toBe("toString");
   });
 });

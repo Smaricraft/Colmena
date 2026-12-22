@@ -269,7 +269,6 @@ export function OrderTree({
   onSelectMessage,
   selectedMessageId,
 }: OrderTreeProps) {
-  const expandableKey = collectExpandableIds(roots).join("\0");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(collectExpandableIds(roots)),
   );
@@ -278,10 +277,34 @@ export function OrderTree({
   );
   const itemRefs = useRef(new Map<string, HTMLLIElement>()).current;
   const shouldFocus = useRef(false);
+  const seenExpandableIds = useRef<Set<string> | null>(null);
+  if (seenExpandableIds.current === null) {
+    seenExpandableIds.current = new Set(collectExpandableIds(roots));
+  }
 
   useEffect(() => {
-    setExpanded(new Set(collectExpandableIds(roots)));
-  }, [expandableKey, roots]);
+    const seen = seenExpandableIds.current;
+    if (seen === null) {
+      return;
+    }
+    const newlyExpandable: string[] = [];
+    for (const id of collectExpandableIds(roots)) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        newlyExpandable.push(id);
+      }
+    }
+    if (newlyExpandable.length === 0) {
+      return;
+    }
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      for (const id of newlyExpandable) {
+        next.add(id);
+      }
+      return next;
+    });
+  }, [roots]);
 
   const { byId, parentOf } = useMemo(() => indexTree(roots), [roots]);
   const visible = useMemo(
@@ -387,12 +410,7 @@ export function OrderTree({
 
   if (roots.length === 0) {
     return (
-      <div className="colmena-office-order-tree-wrap">
-        <ul
-          className="colmena-office-order-tree"
-          data-testid="order-tree"
-          role="tree"
-        />
+      <div className="colmena-office-order-tree-wrap" data-testid="order-tree">
         <p className="colmena-office-order-tree-empty">{EMPTY_TEXT}</p>
       </div>
     );

@@ -57,9 +57,9 @@ export function AlertsPanel({
                 {alertText(alert, agentName)}
               </p>
               <div className="colmena-office-alert-actions">
-                {alert.agents.map((agentId) => (
+                {alert.agents.map((agentId, index) => (
                   <button
-                    key={agentId}
+                    key={`${index}:${agentId}`}
                     type="button"
                     className="colmena-office-alert-btn"
                     onClick={() => onSelectAgent(agentId)}
