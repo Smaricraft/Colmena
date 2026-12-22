@@ -102,7 +102,9 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
   type Posture = "typing" | "magnifier" | "whiteboard" | "sitting" | "standing" | "sofa";
   type Marker = "question" | "cross" | null;
   type Room = {
-    id: string; label: string;
+    id: string;                      // "" for the lobby, else the task id
+    kind: "lobby" | "task";
+    label: string;
     x: number; z: number;            // centre of the room
     width: 6; depth: 6;
     agentIds: string[];              // the agents placed in this room, in slot order
@@ -124,12 +126,12 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 
   - **Input cap:** only the first 200 agents of the input are used. The rest count in `droppedAgents`.
   - **Room of an agent:** its `task`. With no task, its parent's task when `parentId` names one of the first 200 agents and that agent has a `task` of its own. The lookup is one level only: a grandparent is never used. Otherwise the lobby.
-  - **Rooms:** each room has `kind: "lobby" | "task"`. The lobby comes first, with kind `lobby`, id `lobby` and label "Lobby", only when at least one agent is in it. Then one room per task, with kind `task`, sorted by task id with `localeCompare` and no locale argument, labelled with the task id. At most 32 task rooms, not counting the lobby: the rest are dropped, counted in `droppedRooms`, and their agents counted in `droppedAgents`.
+  - **Rooms:** each room has `kind: "lobby" | "task"`. The lobby comes first, with kind `lobby`, id `""` (the empty string) and label "Lobby", only when at least one agent is in it. Task ids are never empty, so no task room can share the lobby's id, and `PlacedAgent.roomId` is never ambiguous. Then one room per task, with kind `task`, sorted by task id with `localeCompare` and no locale argument, labelled with the task id. At most 32 task rooms, not counting the lobby: the rest are dropped, counted in `droppedRooms`, and their agents counted in `droppedAgents`.
   - **Grid:** with `n` rooms, `cols = ceil(sqrt(n))`. Room `i` sits at column `i % cols` and row `floor(i / cols)`, with centre `x = col * 7`, `z = row * 7`. Then every room is shifted so that the centre of the grid's bounding box is at `x = 0`, `z = 0`.
   - **Slots:** the agents of a room, sorted by `id`, take slots 0 to 11. Slot `j` is at the room centre plus `x = -2.25 + (j % 4) * 1.5`, `z = -1.5 + floor(j / 4) * 1.5`. Agents beyond 12 are not placed and count in that room's `overflow`, not in `droppedAgents`.
   - **Posture and marker:** from the table above.
   - **Floor name:** `projectName`, or "Project" when it is empty.
-  - Tests: `c104_rooms_by_task_and_lobby`, `c104_subagent_uses_parent_room`, `c104_grid_centred`, `c104_slots`, `c104_room_overflow`, `c104_room_cap_32`, `c104_agent_cap_200`, `c104_posture_table` (every row, including an unknown activity), `c104_empty_input` (no rooms, no agents).
+  - Tests: `c104_rooms_by_task_and_lobby` (it also checks `kind` and ids, with a task named `lobby` next to the real lobby: the lobby has kind `lobby` and id `""`, the task has kind `task` and id `lobby`, and each agent's `roomId` points to its own room), `c104_subagent_uses_parent_room`, `c104_grid_centred`, `c104_slots`, `c104_room_overflow`, `c104_room_cap_32`, `c104_agent_cap_200`, `c104_posture_table` (every row, including an unknown activity), `c104_empty_input` (no rooms, no agents).
 
 - **C-105: Envelope flights.** Envelopes fly from the moment the world first **sees** a message, not from the message's own time, so a late message or a clock difference still shows a flight.
   - `envelopeFlights(seen, agents, now)` is a pure function. `seen` is a readonly array of `{ message: WorldMessage, seenAt: number }` (epoch milliseconds), `agents` is `WorldLayout.agents`, and `now` is epoch milliseconds.
@@ -166,10 +168,10 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 
 - **C-107: The building.** `WorldScene` takes `{ layout, flights, selectedId?, onSelect(id), reducedMotion }`. It holds the building, the characters (C-108) and the envelopes (C-109).
   - A floor slab, a mesh named `floor-main`, under all rooms.
-  - Each room is a group named `room-<index>-<label>`, where `<index>` is its position in the layout's room list, at its `x`, `z`. The index keeps names unique, because a task named `lobby` has the same room id as the real lobby. The group has a floor tile and low walls on two sides, so the inside stays visible from the camera. The lobby's floor tile has a different colour from task rooms. The lobby is recognised by `kind: "lobby"`, never by its id or label, so a task named `lobby` or `Lobby` keeps the task colour.
+  - Each room is a group named `room-<index>-<label>`, where `<index>` is its position in the layout's room list, at its `x`, `z`. The index keeps names unique and readable whatever the labels are. The group has a floor tile and low walls on two sides, so the inside stays visible from the camera. The lobby's floor tile has a different colour from task rooms. The lobby is recognised by `kind: "lobby"`, never by its id or label, so a task named `lobby` or `Lobby` keeps the task colour.
   - Each room has a label with its `label` text, using drei's `Html` inside a group named `label-<index>-<label>`. When a room has `overflow > 0`, the label also shows `+N`.
   - Lights: one ambient and one directional light. No shadows in v1.
-  - Tests mock drei with `vi.mock("@react-three/drei", ...)`, replacing `Html` with a plain group that renders its text as `userData.text`, because drei's `Html` needs a DOM root the test renderer does not have, and importing drei in jsdom is slow. Tests: `c107_floor_and_rooms` (one `room-<index>-<label>` per room, at its position), `c107_labels` (one `label-<index>-<label>` per room, with `+N` on overflow).
+  - Tests mock drei with `vi.mock("@react-three/drei", ...)`, replacing `Html` with a plain group that renders its text as `userData.text`, because drei's `Html` needs a DOM root the test renderer does not have, and importing drei in jsdom is slow. Tests: `c107_floor_and_rooms` (one `room-<index>-<label>` per room, at its position), `c107_labels` (one `label-<index>-<label>` per room, with `+N` on overflow), `c107_lobby_colour_by_kind` (a `kind: "lobby"` room gets the lobby colour, and a `kind: "task"` room gets the task colour even when its id is `lobby` or its label is `Lobby`).
 
 ### Characters and envelopes (T3)
 
