@@ -46,6 +46,20 @@ export {
   type TimelineWindowLabel,
 } from "./components/TimelinePanel.tsx";
 export { SpecPanel, type SpecPanelProps } from "./components/SpecPanel.tsx";
+export {
+  FirstRunWizard,
+  type AgentInfo,
+  type FirstRunWizardProps,
+  type ProjectCheck,
+  type WizardMode,
+} from "./components/FirstRunWizard.tsx";
+export {
+  DisconnectDialog,
+  type DisconnectDialogProps,
+  type DisconnectOptions,
+  type DisconnectResult,
+  type DisconnectTask,
+} from "./components/DisconnectDialog.tsx";
 
 export type {
   SpecCriterion,
