@@ -138,7 +138,7 @@ export function Timeline({
         className="colmena-office-timeline-svg"
         width={width}
         height={svgHeight}
-        role="img"
+        role="group"
         aria-label="Agent activity timeline"
       >
         <defs>

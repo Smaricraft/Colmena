@@ -110,7 +110,7 @@ describe("c98_pause_freezes", () => {
 });
 
 describe("c98_tooltip_on_focus", () => {
-  it("shows a tooltip when a mark is focused", async () => {
+  it("shows and hides the tooltip on hover and keyboard focus", async () => {
     const user = userEvent.setup();
     const agents = [rosterAgent({ id: "a", name: "Alpha" })];
     const events = [
@@ -136,15 +136,26 @@ describe("c98_tooltip_on_focus", () => {
     );
 
     const mark = screen.getByTestId("timeline-mark");
-    await user.tab();
-    expect(mark).toHaveFocus();
 
-    const tooltip = screen.getByTestId("timeline-tooltip");
+    await user.hover(mark);
+    let tooltip = screen.getByTestId("timeline-tooltip");
     expect(tooltip).toHaveAttribute("role", "tooltip");
     expect(tooltip).toHaveTextContent("Running a command");
     expect(tooltip).toHaveTextContent("pnpm test");
     expect(tooltip).toHaveTextContent("12:05:00");
     expect(tooltip).toHaveTextContent("running tests");
+
+    await user.unhover(mark);
+    expect(screen.queryByTestId("timeline-tooltip")).toBeNull();
+
+    await user.tab();
+    expect(mark).toHaveFocus();
+    tooltip = screen.getByTestId("timeline-tooltip");
+    expect(tooltip).toBeInTheDocument();
+
+    await user.tab();
+    expect(mark).not.toHaveFocus();
+    expect(screen.queryByTestId("timeline-tooltip")).toBeNull();
   });
 });
 
