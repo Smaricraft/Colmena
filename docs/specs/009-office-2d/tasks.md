@@ -12,7 +12,7 @@
 ## Notes
 
 - **Grok Bot gating.** Colmena Coder takes the oldest open `grokbot` issue, and an issue stays open until its PR is merged. So only T1 gets the `grokbot` label at first. The orchestrator adds the label to T2, T3 and T4 after T1 merges. Those three touch different files and can run on the same night or on following nights, in any order.
-- **Module owner.** AGENTS.md names Cursor as the primary for `ui/office/`. Giving T1 to T4 to Grok Bot is deliberate, as with spec 011: they are closed, presentational tasks that can run overnight, and Cursor keeps its quota for T5. A reviewer should not flag these PRs as outside their module.
+- **Module owner.** AGENTS.md names Cursor as the primary for `ui/office/`. T1 to T4 were written as closed, presentational tasks that Grok Bot can do overnight, as with spec 011; any of them can also go to Cursor when it is free, as the note below records. A reviewer should not flag these PRs as outside their module.
 - **T1 starts from nothing:** `ui/office/` does not exist on `master` yet. T1 creates the folder and the whole package.
 - **Moves to Cursor:** T1, T2 and T3 went to Cursor on 2026-12-22, because Cursor was free during the day and Grok Bot's queue was long. T4 stays with Grok Bot.
 - If Grok Bot has no quota, the `ui` chain applies: Cursor with Composer or Grok.

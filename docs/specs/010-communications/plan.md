@@ -20,7 +20,7 @@ tests/e2e/         c126 (C-126)
 
 1. Drop bad times, sort by `(time, id)`, drop duplicate ids, then keep the most recent 2,000 (C-120).
 2. Index the kept messages by id.
-3. In `(time, id)` order, decide each message's parent once: accept its `reply_to` only if the parent is kept, is not itself, creates no cycle in the parent map so far, and keeps the depth at 16 or less. Checking a cycle is a walk up the parent map, at most 16 steps.
+3. In `(time, id)` order, decide each message's parent once: accept its `reply_to` only if the parent is kept, is not itself, creates no cycle in the parent map so far, and keeps the depth at 16 or less. Checking a cycle is a walk up the parent map built so far.
 4. Attach children, then sort every level by `(time, id)`.
 5. Work out states bottom-up, so "has a delivery descendant" is a single pass.
 
