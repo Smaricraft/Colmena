@@ -58,7 +58,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - It sends `protocolVersion: 1`, `clientInfo { name: "colmena", version }`, and `clientCapabilities` with `fs.readTextFile: false`, `fs.writeTextFile: false` and `terminal: false`.
     - A reply with a `protocolVersion` other than 1 fails with `UnsupportedVersion { agent }`.
     - Without a reply within `options.init_timeout`, the default being 60 seconds, it fails with `Timeout`. Cold starts through a Node `.cmd` shim can be slow.
-  - **`session/new`:** sends the session folder as `cwd` and `mcpServers: []`. Feature 008 adds Colmena's MCP server here.
+  - **`session/new`:** sends the session folder as `cwd` and `mcpServers: []`. Feature 008 adds Colmena's MCP server here (C-165).
     - An error `-32000` fails with `AuthRequired`. Colmena does not call `authenticate` in v1.
     - Without a reply within 60 seconds, it fails with `Timeout`.
     - The returned `sessionId` is kept to check later messages, but is never used in event ids (C-71).
