@@ -46,3 +46,22 @@ export {
   type TimelineWindowLabel,
 } from "./components/TimelinePanel.tsx";
 
+export {
+  buildOrderTree,
+  DEFAULT_ORDER_SETTINGS,
+  isOverdue,
+  type OrderNode,
+  type OrderSettings,
+  type OrderState,
+} from "./model/orders.ts";
+
+export {
+  alertText,
+  DEFAULT_ALERT_SETTINGS,
+  detectAlerts,
+  worstLight,
+  type Alert,
+  type AlertPart,
+  type AlertSettings,
+} from "./model/alerts.ts";
+
