@@ -21,7 +21,7 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 ### Q-03: stop worker PRs from editing `memory/status.md` (open, 2026-12-22)
 
-- **Refers to:** #16, #20, #22 and #32. Each of these needed a new merge of `master` only because of this file. #41, #42 and #43 each add a line too, so they will conflict once the first of them merges.
+- **Refers to:** at least #16 and #20, which needed a new merge of `master` only because of this file (confirmed). #41, #42 and #43 already conflict with `master` on these lines.
 - **Problem:** every PR adds a line at the top of `memory/status.md`. Once one PR merges, the others conflict on that line, and each conflict costs a merge, a CI run and a new review.
 - **Proposal:** workers put their status line in the PR description, and the orchestrator adds it to `memory/status.md` when it merges.
 - **Needs approval:** this changes point 4 of the Definition of done in AGENTS.md, so David has to approve it.
@@ -45,7 +45,7 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 
 - **Refers to:** #16, #41, #42 and #43.
 - **First decision:** the orchestrator assumed Grok Bot only runs at night, so it merged `master` into #16 itself, with only the merge commit and the status line. This follows the precedent of #20, from Antigravity.
-- **What happened next:** one minute later, Grok Bot pushed its own merge of `master` to #16. Its commits are signed "Cursor Agent". So Grok Bot also works during the day, and it reacts to PR comments.
+- **What happened next:** one minute later, Grok Bot pushed its own merge of `master` to #16. Its commits are signed "Cursor Agent". This suggests that Grok Bot also works during the day and reacts to PR comments. Q-05 asks David to confirm.
 - **Revised decision:** the orchestrator no longer pushes to Grok Bot's branches. It asks for the change in a PR comment, so two agents are never on one branch, as AGENTS.md requires. CI and the reviewer then run on the new head before a pinned merge.
 
 ### D-03: the `debater` subagent (decided, 2026-12-22)
