@@ -15,11 +15,13 @@ import "./AgentPanel.css";
 export type AgentPanelProps = {
   agent?: RosterAgent;
   events: OfficeEvent[];
+  chat?: ReactNode;
   terminal?: ReactNode;
+  diff?: ReactNode;
   onOpenPermission?: () => void;
 };
 
-type PanelTab = "activity" | "terminal";
+type PanelTab = "activity" | "chat" | "terminal" | "diff";
 type ActivityFilter = "all" | "tools" | "permissions" | "errors";
 
 const MAX_ACTIVITY_ROWS = 200;
@@ -115,14 +117,33 @@ function agentActivity(
 export function AgentPanel({
   agent,
   events,
+  chat,
   terminal,
+  diff,
   onOpenPermission,
 }: AgentPanelProps) {
   const reactId = useId();
   const [tab, setTab] = useState<PanelTab>("activity");
   const [filter, setFilter] = useState<ActivityFilter>("all");
-  const hasTerminal = terminal !== undefined;
-  const activeTab: PanelTab = hasTerminal ? tab : "activity";
+  const tabs = useMemo(() => {
+    const list: Array<{ id: PanelTab; label: string }> = [
+      { id: "activity", label: "Activity" },
+    ];
+    if (chat !== undefined) {
+      list.push({ id: "chat", label: "Chat" });
+    }
+    if (terminal !== undefined) {
+      list.push({ id: "terminal", label: "Terminal" });
+    }
+    if (diff !== undefined) {
+      list.push({ id: "diff", label: "Diff" });
+    }
+    return list;
+  }, [chat, terminal, diff]);
+
+  const activeTab: PanelTab = tabs.some((item) => item.id === tab)
+    ? tab
+    : "activity";
 
   const rows = useMemo(() => {
     if (!agent) {
@@ -139,13 +160,6 @@ export function AgentPanel({
         </p>
       </div>
     );
-  }
-
-  const tabs: Array<{ id: PanelTab; label: string }> = [
-    { id: "activity", label: "Activity" },
-  ];
-  if (hasTerminal) {
-    tabs.push({ id: "terminal", label: "Terminal" });
   }
 
   function tabDomId(id: PanelTab): string {
@@ -318,7 +332,20 @@ export function AgentPanel({
             })}
           </ul>
         </div>
-      ) : (
+      ) : null}
+
+      {activeTab === "chat" ? (
+        <div
+          role="tabpanel"
+          id={panelDomId("chat")}
+          aria-labelledby={tabDomId("chat")}
+          className="colmena-office-agent-tabpanel"
+        >
+          {chat}
+        </div>
+      ) : null}
+
+      {activeTab === "terminal" ? (
         <div
           role="tabpanel"
           id={panelDomId("terminal")}
@@ -327,7 +354,18 @@ export function AgentPanel({
         >
           {terminal}
         </div>
-      )}
+      ) : null}
+
+      {activeTab === "diff" ? (
+        <div
+          role="tabpanel"
+          id={panelDomId("diff")}
+          aria-labelledby={tabDomId("diff")}
+          className="colmena-office-agent-tabpanel"
+        >
+          {diff}
+        </div>
+      ) : null}
     </div>
   );
 }

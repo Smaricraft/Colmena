@@ -1,0 +1,17 @@
+.colmena-office-terminal-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 10rem;
+}
+
+.colmena-office-terminal-host {
+  flex: 1 1 auto;
+  min-height: 8rem;
+}
+
+.colmena-office-terminal-exit {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
