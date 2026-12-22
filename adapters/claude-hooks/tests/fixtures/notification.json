@@ -1,0 +1,7 @@
+{
+  "session_id": "sess_abc",
+  "cwd": "C:/tmp/colmena-hook-test",
+  "hook_event_name": "Notification",
+  "notification_type": "idle_prompt",
+  "message": "Claude is waiting"
+}
