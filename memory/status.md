@@ -4,6 +4,7 @@ One line per event, newest first. The orchestrator writes it; agents add their o
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-22 | claude (orchestrator) | Spec 011 T5 to T8 (spec panel; C-115 to C-118): shared `build_report` in `spec/` (Grok Bot), `SpecPanel` in `@colmena/office` (Grok Bot), `spec_report` command reading `.colmena/results/` (Cursor), e2e (OpenCode). `.colmena/` added to `.gitignore`. Merged spec 012 (#55); issue #57 (012-T1) for Grok Bot; #54 moved to Cursor (PR #58). |
 | 2026-12-22 | claude (orchestrator) | Spec 012 (simple 3D world; C-103 to C-114): `@colmena/world` presentational package (Grok Bot T1 to T4), world/office switch in the app (Cursor), e2e (OpenCode), manual 30-agent smoothness check. Merged spec 009 (#53); issue #54 (009-T1) for Grok Bot; 006-T1 (#52) dispatched to Grok Build, stacked on #22. |
 | 2026-12-22 | claude (orchestrator) | Spec 009 (2D office; C-91 to C-102): `@colmena/office` presentational package (Grok Bot T1 to T4), wiring in the app (Cursor), e2e (OpenCode). Terminal, chat and diff move to a new feature 014. |
 | 2026-12-22 | claude (orchestrator) | Spec 007 (create a task: worktree plus agent; C-79 to C-90): task registry in the core, Claude Code launcher with `--settings` and `COLMENA_TASK`, tasks panel. Amends 005 C-46 and 006 C-71/C-73 to carry the task id. |
