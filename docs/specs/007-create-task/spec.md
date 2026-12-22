@@ -18,7 +18,7 @@ From then on, every event the agent produces carries the task id, so the UI can 
 
 In v1, the agents are:
 - the two ACP profiles of feature 006, Grok Build and OpenCode, which run inside Colmena;
-- Claude Code, which runs in its own console window with Colmena's hooks loaded. The console window is a **temporary measure**: feature 009 replaces it with a terminal panel inside the app, over a ConPTY in the core.
+- Claude Code, which runs in its own console window with Colmena's hooks loaded. The console window is a **temporary measure**: feature 014 replaces it with a terminal panel inside the app, over a ConPTY in the core.
 
 The rules that matter most:
 - a task's slug is never reused in a repository, so stored history never mixes two tasks;
@@ -288,7 +288,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
 
 ## Out of scope
 
-- An embedded terminal for Claude Code, which comes in feature 009 with a ConPTY in the core.
+- An embedded terminal for Claude Code, which comes in feature 014 with a ConPTY in the core.
 - Choosing a project from a list, and connecting or disconnecting a project, which is feature 013.
 - Creating a task from a spec task row, which comes with feature 011 T5. `TaskRecord` can gain a `spec_task` field then.
 - Cursor, Copilot, Antigravity and other agents.
