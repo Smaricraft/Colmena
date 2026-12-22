@@ -83,7 +83,7 @@ pnpm --filter @colmena/e2e test:e2e
 ## Tasks and issues
 
 - **The Spec Kit `tasks.md` of each feature is the plan.** It lives in `docs/specs/<feature>/`.
-- **Every task the orchestrator hands out becomes a GitHub issue** labelled with the AI that does it (`claude`, `cursor`, `copilot`, `opencode`, `antigravity`, `grokbot`). The issue states the folder, the `C-XX` criteria, the tests expected and a link to the spec, so any AI can pick it up with no prior context.
+- **Every task the orchestrator hands out becomes a GitHub issue** labelled with the AI that does it (`claude`, `cursor`, `copilot`, `opencode`, `antigravity`, `grokbuild`, `grokbot`). The issue states the folder, the `C-XX` criteria, the tests expected and a link to the spec, so any AI can pick it up with no prior context.
 - **The PR closes its issue** with `Closes #N` in the description.
 - On a fallback, the orchestrator moves the issue's AI label to the new agent and the `blocked` label is used when no agent in the chain has quota.
 
