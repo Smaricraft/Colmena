@@ -23,7 +23,7 @@ tests/e2e/                               c89_task_with_fake_agent (C-89)
 - **`--settings`, not the user's files.** Claude Code 2.1 accepts `--settings <file-or-json>` (checked with `claude --help` on 2026-12-22). Colmena writes only its own file in app data. Whether hooks from `--settings` are merged with the user's hooks, or replace them, is part of the manual check C-90. The duplicate check in C-84 avoids double events in the common case either way.
 - **`COLMENA_TASK` through the environment.** Hooks run as child processes of Claude Code and inherit its environment. That is more reliable than guessing the task from `cwd`, which C-46 says is not always the worktree root.
 - **Launcher crate.** It is separate from the hook crate, so the hook keeps its small dependency list and its fast start. The launcher reuses the program lookup and the tree kill from `colmena-acp` instead of copying them.
-- **Console window.** This is a stopgap until feature 009's terminal panel. The PRD's v1 gate ("no external terminal") is met only once 009 lands.
+- **Console window.** This is a stopgap until feature 014's terminal panel (moved there from 009 when spec 009 was written). The PRD's v1 gate ("no external terminal") is met only once 014 lands.
 
 ## Root and workspace
 
