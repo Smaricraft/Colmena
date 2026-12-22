@@ -63,9 +63,16 @@ This is the orchestrator's decision log for David. It holds only non-sensitive q
 - **Context:** #16 upgrades WebdriverIO to 10.2.0, which takes the alerts from 16 to 7. The 7 left are moderate, in dev-only e2e tooling, and need major-version jumps of transitive packages (`css-what`, `glob`, `minimatch`). Forcing those could break the e2e runner.
 - **Decision:** merge #16, write a short risk-acceptance note for the rest, and revisit the alerts when upstream ships fixes.
 - **Risk note (after #16 merged, 2026-12-22):**
-  - **Open alerts:** by Dependabot's count, 5 remain: `css-what` 6.2.2 (3 alerts, fixed in 8.1.0) and `minimatch` 10.2.6 (2 alerts, fixed in 11.0.8). `pnpm audit` also flags `glob` 13.0.7.
-  - **Why the risk is accepted:** all of them come in through `tests/e2e` dev tooling. None of them ships in the app, and they run only on the developer's machine and in CI, on our own test code.
-  - **When to revisit:** at the next WebdriverIO release, or if an alert becomes high severity.
+  - **Open alerts:** Dependabot shows 7, all transitive and all in `pnpm-lock.yaml`:
+    - `parse5` 7.3.0 (#18), **high**, fixed in 8.1.1;
+    - `glob` (#17), medium;
+    - `css-what` 6.2.2 (#14 to #16), medium, fixed in 8.1.0;
+    - `minimatch` (#8, #12), medium.
+  - **Where `parse5` comes from:** `jsdom` 26.1.0, which the desktop component tests use, and `cheerio` through `webdriverio` 10.2.0 in `tests/e2e`.
+  - **Why the risk is accepted for now:**
+    - every alert is in dev tooling only, and nothing ships in the app;
+    - the tools parse only our own test pages and code, on the developer's machine and in CI.
+  - **Follow-up:** issue #50 asks Grok Bot to clear `parse5` through normal upgrades (`jsdom`, or a WebdriverIO patch release), with no overrides. The rest is revisited at the next WebdriverIO release.
 
 ### D-04: who resolves conflicts on Grok Bot's PRs (decided, revised 2026-12-22)
 
