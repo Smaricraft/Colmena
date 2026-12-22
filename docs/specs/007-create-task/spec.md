@@ -290,7 +290,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
 
 - An embedded terminal for Claude Code, which comes in feature 014 with a ConPTY in the core.
 - Choosing a project from a list, and connecting or disconnecting a project, which is feature 013.
-- Creating a task from a spec task row, which comes with feature 011 T5. `TaskRecord` can gain a `spec_task` field then.
+- Creating a task from a spec task row, which comes in a later feature, after the spec panel of feature 011 (T6 and T7). `TaskRecord` can gain a `spec_task` field then.
 - Cursor, Copilot, Antigravity and other agents.
 - Moving a task to another agent, or a fallback inside a task.
 - Containers, which come in v2.

@@ -234,7 +234,7 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 | Item | Where it goes |
 | --- | --- |
 | Several repositories as several floors | A later feature; the layout already returns a list of floors. |
-| The criteria traffic light on each room's wall | After feature 011 T5. |
+| The criteria traffic light on each room's wall | After feature 011 T7. |
 | Orbit, pan and free camera | Later, if users ask for it. |
 | Textures, scenery, drone, audio | Not planned (`docs/vision.md`, "Agent Atelier as a reference": heavy realistic scenery is what we do not repeat). |
 | Walking animations between rooms | Later. |

@@ -53,7 +53,7 @@ apps/desktop
     World   -> React.lazy(() => import("@colmena/world")).WorldView
                  agents    = buildRoster(events, now).agents
                  messages  = bus messages
-                 criteria  = {} until feature 011 T5
+                 criteria  = {} until a later feature links agents to criteria
   shared selection: selectedAgentId, used by both views
 ```
 
