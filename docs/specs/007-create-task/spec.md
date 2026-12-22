@@ -175,6 +175,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
     - `c84_atomic_settings_write`.
 
 - **C-85: Launch and stop.** `ClaudeLauncher::launch(task: &TaskRecord, options: LaunchOptions) -> Result<ClaudeProcess, LaunchError>`.
+  - **Note:** feature 014 runs Claude Code in an in-app terminal instead (C-142, C-148). This console path stays only as the `COLMENA_CLAUDE_CONSOLE=1` fallback until C-153 passes.
   - **`LaunchOptions`:** `{ data_dir: PathBuf, hook_path: Option<PathBuf>, pipe: Option<String>, search_path: Option<OsString> }`.
     - `search_path` replaces `PATH` for the lookup. It exists so tests never change the process environment. The app always passes `None`.
   - **Finding Claude Code:** the program `claude` is found with `colmena_acp::process::resolve_program(name, search_path)`, so the C-73 rules apply. If it is missing, the error is `AgentNotInstalled { program: "claude" }`.
@@ -210,6 +211,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
   - Test `c86_profile_table` in `src-tauri` checks each row, and that an unknown profile id is rejected.
 
 - **C-87: Commands and run state.** The app holds one `TaskRegistry` per open repository, and a run-state map in memory only.
+  - **Note:** with feature 014, a `claude-code` task's run state follows its terminal session, and the quick-exit message changes (C-148). The text below stays for the console fallback.
   - **Run state:** `Running`, `Stopped`, or `Failed { reason }`, worked out from the live `AcpSession` or `ClaudeProcess`.
     - When the process exits, the state becomes `Stopped`. That includes a closed console window.
     - A Claude Code process that exits within 10 seconds of starting gives `Failed { reason: "Claude Code exited right after starting. Run claude once in a terminal to check that you are logged in." }`, because its console output is lost when the window closes.
@@ -279,7 +281,7 @@ Criterion ids continue from feature 006. Every criterion needs a test whose name
 
 ### Manual check
 
-- **C-90:** On Windows, with Claude Code installed and logged in:
+- **C-90:** (Replaced by feature 014's C-153 once the terminal lands.) On Windows, with Claude Code installed and logged in:
   - creating a `claude-code` task opens a console window with Claude Code in the task's worktree;
   - its hook events appear in the bus with that task id;
   - closing the window turns the run state to `Stopped`.

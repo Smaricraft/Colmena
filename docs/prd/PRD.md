@@ -43,7 +43,7 @@ Full profiles: `docs/specs/users/profiles.md`. User stories: `docs/specs/users/s
 
 ## Features (one spec per feature in `docs/specs/`)
 
-In build order. Specs so far: `001` to `007` and `009` to `013`; the rest are written as each one starts.
+In build order. Specs so far: `001` to `007` and `009` to `014`; the rest are written as each one starts.
 
 | Id | Feature | Spec | Stories |
 | --- | --- | --- | --- |

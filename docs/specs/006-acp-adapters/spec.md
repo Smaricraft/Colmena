@@ -344,6 +344,7 @@ Criterion ids continue from feature 011. Every criterion needs a test whose name
     - the updated `c08_capabilities_minimal`.
 
 - **C-76: Agent panel (minimal).** The shell gets a small panel, `data-testid="acp-panel"`. The full agent panel is feature 009.
+  - **Note:** feature 014 (C-151) moves the chat into the Agent panel, keeps this permission dialog but opens it from feature 009's banner, and removes this minimal panel.
   - **Starting a session:**
     - a profile picker, where profiles that are not installed are disabled and marked `not installed`;
     - a folder field and a `Start` button.

@@ -26,6 +26,9 @@
 | Grandchildren survive `kill` | C-135, C-138: Job Object with kill-on-close. Test `c138_kill_ends_grandchildren`. |
 | A flood of output freezes the UI | C-137 batching and bounded queues; C-143 flow control with xterm's write callback. |
 | Replay starts inside a line or a UTF-8 character | C-137 buffer cut rules. |
-| `.cmd` shims and quoting | C-142: `cmd.exe /d /s /c` from the system folder, with feature 007's `UnsafeArgument` check. |
-| Hostile repo config runs programs during diff | C-140: fsmonitor off, no external diff, no text converters, with tests that would see the program run. |
+| `.cmd` shims and quoting | C-135 `raw_args` and C-142: `cmd.exe /d /s /c` from the system folder, with feature 007's `UnsafeArgument` check, tested with a real `.cmd` in a path with a space. |
+| ConPTY stalls at start until its cursor query is answered | C-137: the core answers it while no screen is attached. |
+| Replayed queries make xterm send stray input | C-143: input is dropped while a replay is written. |
+| Hostile repo config runs programs during diff | C-140: fsmonitor off, no external diff, no text converters, with tests that would see the program run. Clean filters are an accepted gap (spec, "Trust model"). |
+| Diff fights the agent for the index lock | C-140: `GIT_OPTIONAL_LOCKS=0`. |
 | Behaviour change: Claude Code now ends with the app | Written in the spec summary. C-148 keeps a console fallback until C-153 passes. |

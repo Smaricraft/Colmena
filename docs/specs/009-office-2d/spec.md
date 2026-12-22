@@ -204,7 +204,7 @@ Criterion ids continue from feature 007. Every criterion needs a test whose name
 
 ### Agent panel (T4)
 
-- **C-99: The agent panel.** `AgentPanel` takes `{ agent?: RosterAgent, events: OfficeEvent[], terminal?: ReactNode, onOpenPermission?() }`.
+- **C-99: The agent panel.** `AgentPanel` takes `{ agent?: RosterAgent, events: OfficeEvent[], terminal?: ReactNode, onOpenPermission?() }`. Feature 014 (C-146) adds the `chat` and `diff` slots.
   - With no agent, it shows "Choose an agent in the roster or the timeline."
   - **Header**, `data-testid="agent-header"`: the name, the kind label, the activity label, and the task and branch when present.
   - **Tabs:** "Activity", and "Terminal" only when `terminal` is given. They follow the WAI-ARIA tabs pattern: `role="tablist"`, `role="tab"` with `aria-selected`, and `role="tabpanel"`. Arrow keys move between tabs.
