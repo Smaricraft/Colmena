@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { WorldCard } from "../src/components/WorldCard.tsx";
 import { worldAgent } from "./helpers.ts";
@@ -38,6 +40,7 @@ describe("c111_shows_agent_details", () => {
     expect(screen.getByText("world-card")).toBeInTheDocument();
     expect(screen.getByText("cursor/world-card")).toBeInTheDocument();
     expect(screen.getByText("Wrote a test")).toBeInTheDocument();
+    expect(screen.queryByText("Last action")).toBeInTheDocument();
     expect(screen.getByText("C-110")).toBeInTheDocument();
   });
 });
@@ -128,6 +131,70 @@ describe("c111_focus_moves_and_returns", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
     expect(trigger).toHaveFocus();
+  });
+
+  it("returns focus to the opener when rendered inside StrictMode", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    function Shell({ open }: { open: boolean }) {
+      return (
+        <StrictMode>
+          <button type="button" data-testid="trigger">
+            Pick agent
+          </button>
+          {open ? (
+            <WorldCard
+              agent={baseAgent}
+              criteria={[]}
+              onOpenInOffice={() => {}}
+              onClose={onClose}
+            />
+          ) : null}
+        </StrictMode>
+      );
+    }
+
+    const { rerender } = render(<Shell open={false} />);
+    const trigger = screen.getByTestId("trigger");
+    await user.click(trigger);
+    rerender(<Shell open={true} />);
+
+    expect(screen.getByRole("heading", { name: "Ada" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("moves focus to the heading when the open agent changes", () => {
+    const other = worldAgent({
+      id: "a2",
+      name: "Bob",
+      kind: "cursor",
+      activity: "idle",
+      lastText: "",
+    });
+
+    const { rerender } = render(
+      <WorldCard
+        agent={baseAgent}
+        criteria={[]}
+        onOpenInOffice={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Ada" })).toHaveFocus();
+
+    rerender(
+      <WorldCard
+        agent={other}
+        criteria={[]}
+        onOpenInOffice={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Bob" })).toHaveFocus();
+    expect(screen.queryByText("Last action")).not.toBeInTheDocument();
   });
 });
 

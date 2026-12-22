@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AgentList } from "../src/components/AgentList.tsx";
 import { layoutBuilding } from "../src/model/layout.ts";
@@ -46,7 +47,8 @@ describe("c110_grouped_by_room", () => {
 });
 
 describe("c110_select_by_click_and_keyboard", () => {
-  it("calls onSelect on click, Enter and Space", () => {
+  it("calls onSelect on click, Enter and Space", async () => {
+    const user = userEvent.setup();
     const onSelect = vi.fn();
     const agents = [worldAgent({ id: "one", name: "One", task: "t" })];
     const layout = layoutBuilding({ projectName: "P", agents });
@@ -64,15 +66,16 @@ describe("c110_select_by_click_and_keyboard", () => {
     const button = screen.getByTestId("world-agent");
     expect(button).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(button);
+    await user.click(button);
     expect(onSelect).toHaveBeenCalledWith("one");
 
     onSelect.mockClear();
-    fireEvent.keyDown(button, { key: "Enter" });
+    button.focus();
+    await user.keyboard("{Enter}");
     expect(onSelect).toHaveBeenCalledWith("one");
 
     onSelect.mockClear();
-    fireEvent.keyDown(button, { key: " " });
+    await user.keyboard(" ");
     expect(onSelect).toHaveBeenCalledWith("one");
   });
 });
@@ -119,6 +122,30 @@ describe("c110_lists_unplaced_agents", () => {
       name: "Not shown in the world",
     }).parentElement!;
     expect(within(hidden).getByText("Agent 200")).toBeInTheDocument();
+  });
+
+  it("lists an agent whose task room was dropped from the layout", () => {
+    const agents = [];
+    for (let i = 0; i < 33; i++) {
+      agents.push(
+        worldAgent({
+          id: `task-agent-${i}`,
+          name: `Task agent ${i}`,
+          task: `task-${String(i).padStart(2, "0")}`,
+        }),
+      );
+    }
+    const layout = layoutBuilding({ projectName: "P", agents });
+    expect(layout.droppedRooms).toBe(1);
+
+    render(
+      <AgentList {...defaultListProps} layout={layout} agents={agents} />,
+    );
+
+    const hidden = screen.getByRole("heading", {
+      name: "Not shown in the world",
+    }).parentElement!;
+    expect(within(hidden).getByText("Task agent 32")).toBeInTheDocument();
   });
 });
 

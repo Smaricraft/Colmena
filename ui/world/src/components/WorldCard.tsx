@@ -21,9 +21,11 @@ export function WorldCard({
   const returnFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
-    returnFocusRef.current = document.activeElement;
+    if (returnFocusRef.current === null) {
+      returnFocusRef.current = document.activeElement;
+    }
     headingRef.current?.focus();
-  }, []);
+  }, [agent.id]);
 
   function closeAndRestoreFocus() {
     onClose();
@@ -58,30 +60,34 @@ export function WorldCard({
         {agent.name}
       </h2>
 
-      <p className="colmena-world-card-row">
-        <span className="colmena-world-card-label">Kind</span>
-        {agentKindLabel(agent.kind)}
-      </p>
-      <p className="colmena-world-card-row">
-        <span className="colmena-world-card-label">Activity</span>
-        {activityLabel(agent.activity)}
-      </p>
-      {agent.task ? (
-        <p className="colmena-world-card-row">
-          <span className="colmena-world-card-label">Task</span>
-          {agent.task}
-        </p>
-      ) : null}
-      {agent.branch ? (
-        <p className="colmena-world-card-row">
-          <span className="colmena-world-card-label">Branch</span>
-          {agent.branch}
-        </p>
-      ) : null}
-      <p className="colmena-world-card-row">
-        <span className="colmena-world-card-label">Last action</span>
-        {agent.lastText}
-      </p>
+      <dl className="colmena-world-card-details">
+        <div className="colmena-world-card-detail">
+          <dt>Kind</dt>
+          <dd>{agentKindLabel(agent.kind)}</dd>
+        </div>
+        <div className="colmena-world-card-detail">
+          <dt>Activity</dt>
+          <dd>{activityLabel(agent.activity)}</dd>
+        </div>
+        {agent.task ? (
+          <div className="colmena-world-card-detail">
+            <dt>Task</dt>
+            <dd>{agent.task}</dd>
+          </div>
+        ) : null}
+        {agent.branch ? (
+          <div className="colmena-world-card-detail">
+            <dt>Branch</dt>
+            <dd>{agent.branch}</dd>
+          </div>
+        ) : null}
+        {agent.lastText.length > 0 ? (
+          <div className="colmena-world-card-detail">
+            <dt>Last action</dt>
+            <dd>{agent.lastText}</dd>
+          </div>
+        ) : null}
+      </dl>
 
       {criteria.length > 0 ? (
         <ul className="colmena-world-card-criteria">

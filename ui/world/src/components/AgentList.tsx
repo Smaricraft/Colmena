@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from "react";
 import { activityLabel, postureAndMarker } from "../model/labels.ts";
 import type { Room, WorldAgent, WorldLayout, WorldMessage } from "../model/types.ts";
 import "./AgentList.css";
@@ -107,17 +106,6 @@ function latestMessageLine(
   return `${fromName} to ${toName}: ${message.kind}`;
 }
 
-function onAgentKeyDown(
-  event: KeyboardEvent<HTMLButtonElement>,
-  id: string,
-  onSelect: (id: string) => void,
-) {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    onSelect(id);
-  }
-}
-
 export function AgentList({
   layout,
   agents,
@@ -158,7 +146,6 @@ export function AgentList({
         data-agent-id={agent.id}
         aria-pressed={pressed ? "true" : "false"}
         onClick={() => onSelect(agent.id)}
-        onKeyDown={(event) => onAgentKeyDown(event, agent.id, onSelect)}
       >
         <span className="colmena-world-agent-name">{agent.name}</span>
         <span className="colmena-world-agent-activity">

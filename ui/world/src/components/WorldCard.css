@@ -17,16 +17,25 @@
   font-weight: 600;
 }
 
-.colmena-world-card-row {
-  margin: 0 0 0.35rem;
+.colmena-world-card-details {
+  margin: 0;
   font-size: 0.875rem;
 }
 
-.colmena-world-card-label {
-  display: inline-block;
-  min-width: 5.5rem;
-  margin-inline-end: 0.35rem;
+.colmena-world-card-detail {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.colmena-world-card-detail dt {
+  margin: 0;
   color: #6b7280;
+}
+
+.colmena-world-card-detail dd {
+  margin: 0;
 }
 
 .colmena-world-card-criteria {
