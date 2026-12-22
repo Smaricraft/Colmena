@@ -2,9 +2,9 @@
 
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T1. First-run assistant and disconnect dialog | Grok Bot Coder (then `ui`) | `grokbot/feat-first-run-ui` | `ui/office/src/components/FirstRunWizard.tsx`, `DisconnectDialog.tsx`, their CSS and tests, `tests/c91.test.ts`, `src/index.ts` | C-127, C-128 | 009 T1 |
+| T1. First-run assistant and disconnect dialog | Grok Bot Coder (then `ui`) | `grokbot/feat-first-run-ui` | `ui/office/src/components/FirstRunWizard.tsx`, `ui/office/src/components/DisconnectDialog.tsx`, their CSS and test files, `ui/office/tests/c91.test.ts`, `ui/office/src/index.ts` | C-127, C-128 | 009 T1 |
 | T2. Forgetting a repository | Claude (`critical_code`) | `claude/task-forget` | `core/` | C-129 | 007 T1 |
-| T3. Settings, commands and the flow in the app | Cursor (`ui`; Composer or Grok only) | `cursor/first-run-in-app` | `apps/desktop/` | C-130 to C-132 | T1, T2, 006 T3, 007 T3, 009 T5 |
+| T3. Settings, commands and the flow in the app | Cursor (`ui`; Composer or Grok only) | `cursor/first-run-in-app` | `apps/desktop/` (plus, only if needed, the e2e runner's `COLMENA_DATA_DIR` setting, C-132) | C-130 to C-132 | T1, T2, 006 T3, 007 T3, 009 T5 |
 | T4. End-to-end first run | OpenCode (`tests` chain; Copilot skipped) | `opencode/e2e-first-run` | `tests/e2e/` | C-133 | T3 |
 
 ## Notes

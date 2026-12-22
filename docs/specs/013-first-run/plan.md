@@ -7,7 +7,7 @@ ui/office/src/components/
   FirstRunWizard.tsx    + CSS + test file   (C-127, T1)
   DisconnectDialog.tsx  + CSS + test file   (C-128, T1)
 core/src/tasks/         TaskRegistry::forget (C-129, T2)
-apps/desktop/src-tauri/ settings.json, five commands, dialog plugin (C-130, C-131, T3)
+apps/desktop/src-tauri/ settings.json, six commands, dialog plugin from Rust (C-130, C-131, T3)
 apps/desktop/src/       first-run flow, Projects menu (C-132, T3)
 tests/e2e/              c133 (T4)
 ```
@@ -24,11 +24,11 @@ stop agents ──► remove each Active task (no force)
                   └─ none left  ──► forget ──► remove from settings ──► close registry
 ```
 
-Without "remove worktrees", step 2 is skipped. If the project has no active tasks, forget runs right away; otherwise `HasActiveTasks` keeps it connected and the dialog says so.
+With active tasks, the dialog only allows disconnecting when "remove worktrees" is checked, because `forget` refuses while tasks are active. Without active tasks, forget runs right away.
 
 ## The folder picker
 
-Feature 006 kept a free text field and no native dialog, because a dialog adds a plugin and its permission. For a newcomer, typing a path is a real barrier, so 013 adds `tauri-plugin-dialog` for folder picking only, with `dialog:allow-open` as its only permission. The picked path is still checked by `project_check`, exactly like a typed one.
+Feature 006 kept a free text field and no native dialog, because a dialog adds a plugin and its permission. For a newcomer, typing a path is a real barrier, so 013 adds `tauri-plugin-dialog`, but calls it only from Rust, in a `pick_folder` command. The webview gets the command's permission, not the plugin's `dialog:allow-open`, which would let it open any kind of dialog. The picked path is still checked by `project_check`, exactly like a typed one.
 
 ## Assignments
 
