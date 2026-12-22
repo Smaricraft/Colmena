@@ -3,11 +3,11 @@
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | T1. Terminals in the core | Claude (`critical_code`) | `claude/core-pty` | `core/` (new `pty` module) | C-135 to C-139 | — (rebases after #28 and #30, which also edit `core/src/lib.rs`) |
-| T2. Diff in the core | Claude (`critical_code`) | `claude/core-diff` | `core/` (worktrees module) | C-140, C-141 | 004, 007 T1 |
+| T2. Diff in the core | Claude (`critical_code`) | `claude/core-diff` | `core/` (worktrees module) | C-140, C-141 | 004 |
 | T3. Claude Code command | Grok Build (`general_code`) | `grokbuild/claude-command` | `adapters/claude-hooks/launcher/` | C-142 | 007 T2 |
 | T4. Terminal, chat and diff components | Grok Bot Coder (then `ui`) | `grokbot/feat-office-terminal-chat-diff` | `ui/office/src/components/TerminalView.tsx`, `ChatPanel.tsx`, `DiffView.tsx`, `src/model/diff.ts`, `AgentPanel.tsx` (slots only), their CSS and tests, `tests/c91.test.ts`, `src/index.ts`, `ui/office/package.json` (the `@xterm/xterm` and `@xterm/addon-fit` dependencies) | C-143 to C-146 | 009 T4 |
 | T5a. Terminals in the app | Cursor (`ui`; Composer or Grok only) | `cursor/terminal-in-app` | `apps/desktop/` | C-147 to C-149 | T1, T3, T4, 007 T3, 009 T5 |
-| T5b. Chat and diff in the app | Cursor (`ui`; Composer or Grok only) | `cursor/chat-diff-in-app` | `apps/desktop/` | C-150, C-151 | T2, T4, T5a, 006 T4 |
+| T5b. Chat and diff in the app | Cursor (`ui`; Composer or Grok only) | `cursor/chat-diff-in-app` | `apps/desktop/` | C-150, C-151 | T2, T4, T5a, 006 T4, 007 T1 |
 | T6. End-to-end terminal, chat and diff | OpenCode (`tests` chain; Copilot skipped by David's instruction of 2026-12-21) | `opencode/e2e-terminal` | `tests/e2e/` | C-152 | T5a, T5b |
 
 ## Notes

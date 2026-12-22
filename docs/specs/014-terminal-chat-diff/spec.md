@@ -2,10 +2,10 @@
 
 - **Status:**
   - T1 (terminals in the core) can start now. It only adds modules to `core/`. Its `lib.rs` line conflicts with the open core PRs #28 and #30, so it rebases after them.
-  - T2 (diff in the core) needs feature 004 (worktrees) and feature 007 T1 (the task record with `base_sha`).
+  - T2 (diff in the core) needs feature 004 (worktrees).
   - T3 needs feature 007 T2 (the Claude Code launcher).
   - T4 edits `AgentPanel.tsx`, so it starts once feature 009 T4 (PR #73) is merged.
-  - T5a needs T1, T3, T4, feature 007 T3 and feature 009 T5 (the office as the main view). T5b needs T2, T4, T5a and feature 006 T4.
+  - T5a needs T1, T3, T4, feature 007 T3 and feature 009 T5 (the office as the main view). T5b needs T2, T4, T5a, feature 006 T4 and feature 007 T1 (the task record with `base_sha`).
   - T6 needs T5a and T5b.
 - **Stories:** US-04 (follow one agent closely: its terminal, its chat and its changes).
 - **Decisions:** decision 0005 (ConPTY through `portable-pty`, with a Job Object per session). This spec replaces feature 007's console window for Claude Code (C-85, C-87, C-90), moves feature 006's permission dialog (C-76) into the Agent panel, and adds two slots to feature 009's `AgentPanel` (C-99). Each of those criteria gets a short note pointing here.
@@ -49,7 +49,7 @@ Only the terminal is part of the v1 gate. Chat and diff are wanted for v1, but t
   - **`PtyId`** is an opaque, random id (128 bits, shown as 32 hex digits). It is never reused in the life of the process.
   - **Windows:** the session runs on a ConPTY through the `portable-pty` crate, behind a small internal trait so it can be swapped without changing the module's API (decision 0005). Right after the child starts, it is put in a new Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. There is a small window where a grandchild started at once could escape the job. The spec accepts it and the code documents it.
   - **Other systems:** `portable-pty`'s Unix PTY, for tests only, as in feature 007.
-  - Tests: `c135_spec_validation` (every error above), `c135_session_cap` (an ended session frees its place), `c135_ids_unique`, `c135_env_and_cwd` (a test program prints its working directory and one variable), and the Windows-only `c135_cmd_shim_through_pty` (a real `.cmd` file in a folder whose path has a space, started through `cmd.exe /d /s /c` with `raw_args`, receives an argument that contains a space and a quote, and prints it back intact).
+  - Tests: `c135_spec_validation` (every error above), `c135_session_cap` (an ended session frees its place), `c135_ids_unique`, `c135_env_and_cwd` (a test program prints its working directory and one variable), and the Windows-only `c135_cmd_shim_through_pty` (a real `.cmd` file in a folder whose path has a space, started through `cmd.exe /d /s /c` with `raw_args`, receives an argument that contains a space, and prints it back intact). Quotes never reach this path, because C-142's `UnsafeArgument` check rejects them first (`c142_unsafe_argument`).
 
 - **C-136: Input and size.**
   - `write(id, bytes)` writes up to 64 KiB per call. More gives `WriteTooLarge`. Writing to an ended session gives `Ended`.
@@ -66,8 +66,8 @@ Only the terminal is part of the v1 gate. Chat and diff are wanted for v1, but t
     - It yields `Replay(bytes)` once, then `Data(bytes)` chunks, then `Exited(code)`. Subscribing to an ended session yields `Replay` and then `Exited` at once.
   - **Backpressure:** each subscriber has a bounded queue of 256 chunks. When it is full, the subscriber is dropped and its last item is `Overflow`. The reader carries on. The caller then subscribes again and gets a fresh replay.
   - **Several subscribers** may watch one session. Dropping a subscription does not stop the session.
-  - **Cursor position query:** while a session has no subscriber, the reader answers each `ESC [ 6 n` (device status report) in the output by writing `ESC [ 1 ; 1 R` to the session's input. Some Windows 10 builds stall the ConPTY at start until the query is answered. Once a subscriber is attached, the terminal on screen answers instead.
-  - Tests: `c137_replay_then_live` (no gap and no duplicate under a fast-printing program), `c137_buffer_cap_cuts_at_line`, `c137_buffer_cut_without_newline_is_utf8_safe`, `c137_slow_subscriber_overflows_reader_continues`, `c137_two_subscribers`, `c137_no_subscriber_runs_to_exit` (a session with no subscriber starts, prints a marker and exits, and a later subscriber sees the marker in its replay), `c137_cursor_query_answered_only_without_subscriber`.
+  - **Cursor position query:** while a session has no subscriber, the reader answers each `ESC [ 6 n` (device status report) in the output by writing `ESC [ 1 ; 1 R` to the session's input. Some Windows 10 builds stall the ConPTY at start until the query is answered. Once a subscriber is attached, the terminal on screen answers instead. The matcher keeps its state across reads, so a query split between two reads is still seen.
+  - Tests: `c137_replay_then_live` (no gap and no duplicate under a fast-printing program), `c137_buffer_cap_cuts_at_line`, `c137_buffer_cut_without_newline_is_utf8_safe`, `c137_slow_subscriber_overflows_reader_continues`, `c137_two_subscribers`, `c137_no_subscriber_runs_to_exit` (a session with no subscriber starts, prints a marker and exits, and a later subscriber sees the marker in its replay), `c137_cursor_query_answered_only_without_subscriber` (including a query split across two reads).
 
 - **C-138: Exit, stop and removal.**
   - **Exit:** the manager waits on the child process. When it exits, it closes the pseudoconsole, keeps reading until the output pipe ends so the last lines are not lost, and then sends `Exited(code)` to every subscriber. The reader keeps draining while the pseudoconsole closes, because `ClosePseudoConsole` can hang on older Windows 10 builds if nobody reads.
@@ -76,7 +76,7 @@ Only the terminal is part of the v1 gate. Chat and diff are wanted for v1, but t
     - `wait_exit(id)` resolves at once for an ended session.
     - At most 16 ended sessions are kept. When one more session ends, the oldest ended session is removed.
   - **`kill(id)`** ends the whole process tree by closing the Job Object, then follows the same exit path. Killing an ended session does nothing.
-  - **`remove(id)`** kills the session if it still runs, frees its buffer and forgets the id. Every later call with that id gives `UnknownSession`.
+  - **`remove(id)`** kills the session if it still runs, frees its buffer and forgets the id. Every live subscription to it receives `Exited(None)` if it has not had an `Exited` yet, and then its receiver closes. Every later call with that id gives `UnknownSession`.
   - **Shutdown:** `PtyManager::shutdown()` kills and removes every session. Dropping the manager does the same.
   - Tests: `c138_last_output_not_lost` (a program prints 1,000 lines and exits at once, and every line arrives), `c138_kill_ends_grandchildren` (Windows only: a program starts a child that sleeps, and after `kill` neither process is alive), `c138_exit_code`, `c138_ended_session_replays`, `c138_ended_cap_removes_oldest`, `c138_remove_forgets`, `c138_shutdown_kills_all`.
   - Tests never compare exact output bytes on Windows, because ConPTY redraws and adds its own control sequences. They search the output for marker text.
@@ -126,7 +126,11 @@ Only the terminal is part of the v1 gate. Chat and diff are wanted for v1, but t
 - **C-142: Building the command.** The launcher of feature 007 (C-85) gains `ClaudeLauncher::build_command(task: &TaskRecord, options: &LaunchOptions) -> Result<LaunchCommand, LaunchError>`, with `LaunchCommand { program: PathBuf, args: Vec<OsString>, raw_args: Option<OsString>, cwd: PathBuf, env: Vec<(OsString, OsString)> }`. Its fields map one to one onto C-135's `PtySpec`.
   - It applies every C-84 and C-85 rule: the settings file, the duplicate-hooks check, the `UnsafeArgument` check, `COLMENA_TASK` and `COLMENA_PIPE`.
   - `program` is always absolute.
-  - **`.cmd` shims:** when `claude` resolves to a `.cmd` or `.bat` file, `program` is `cmd.exe` from the system folder (found with `GetSystemDirectoryW`, never from `PATH`), `args` is empty, and `raw_args` is `/d /s /c "<"quoted .cmd path"> <arguments>"`. Each argument is wrapped in double quotes. The `UnsafeArgument` check guarantees that no argument contains a quote, `%`, `^`, `&`, `|`, `<` or `>`, so cmd cannot reinterpret it.
+  - **`.cmd` shims:** when `claude` resolves to a `.cmd` or `.bat` file, `program` is `cmd.exe` from the system folder (found with `GetSystemDirectoryW`, never from `PATH`), `args` is empty, and `raw_args` is the outer-quoted form that `/s` expects. For example, with `C:\path with space\claude.cmd` and the arguments `--settings` and `C:\data\hooks.json`, `raw_args` is exactly:
+
+    /d /s /c ""C:\path with space\claude.cmd" "--settings" "C:\data\hooks.json""
+
+  That is: `/d /s /c`, a space, one opening quote, the quoted `.cmd` path, each argument quoted and preceded by one space, and one closing quote. The `UnsafeArgument` check guarantees that no argument contains a quote, `%`, `^`, `&`, `|`, `<` or `>`, so cmd cannot reinterpret it.
   - **`launch`** (C-85's console window) does not change. It keeps using the standard library's `Command`, whose own batch-file escaping it already relies on. `build_command` is only for terminals.
   - Tests: `c142_command_matches_launch` (the same program, logical arguments and environment as `c85_launch_args_and_env`), `c142_cmd_shim_wrapped`, `c142_unsafe_argument`, `c142_program_absolute`, and every existing `c84_*` and `c85_*` test still passes. The real `.cmd` run is covered by C-135 and C-148.
   - **Fake binary:** T3 extends `colmena-fake-claude` so that, when `FAKE_CLAUDE_INTERACTIVE=1` is set, it prints the marker `fake-claude ready`, then echoes each line it reads back as `echo: <line>`, until stdin closes.
@@ -185,7 +189,7 @@ These live in `@colmena/office`, with the same rules as feature 009: they take v
     - `term_close(id)`: for a shell, it kills and removes the session. For an agent session, it only drops the app's subscription; stopping the agent is `task_stop`'s job.
     - An id that the app did not create for an open repository gives `Unknown terminal`.
   - **The channel** sends raw bytes (`InvokeResponseBody::Raw`), never a JSON array of numbers. The webview receives an `ArrayBuffer`. Each message is one frame: a one-byte tag (`0` replay, `1` data, `2` exited, `3` overflow) followed by the payload (the bytes, or the exit code as a 4-byte little-endian signed integer, with `i32::MIN` for no code).
-  - **Forwarding:** one thread per subscription drains the C-137 `Subscription` into the channel. If a send fails (the webview is gone), the thread drops the subscription and ends.
+  - **Forwarding:** one thread per subscription drains the C-137 `Subscription` into the channel. If a send fails (the webview is gone), the thread drops the subscription and ends. When the receiver closes (the session was removed, C-138), the thread sends the `exited` frame if it has not already, and ends.
   - **Permissions:** each command gets its own permission file. The C-08 allow-list grows by exactly `allow-term-open`, `allow-term-write`, `allow-term-resize` and `allow-term-close`.
   - The TypeScript side decodes the frames in one small function with its own tests.
   - Tests in `src-tauri`: `c147_open_agent_attaches_only`, `c147_open_shell_starts_once`, `c147_agent_terminal_only_for_claude`, `c147_reopen_replaces_subscription`, `c147_close_shell_vs_agent`, `c147_unknown_terminal`, `c147_frame_encoding`, `c147_send_failure_drops_subscription`, the updated `c08_capabilities_minimal`. In the webview: `c147_decode_frames`.
@@ -204,7 +208,8 @@ These live in `@colmena/office`, with the same rules as feature 009: they take v
   - For an ACP task, it shows only `Shell`.
   - A shell opens only when the user presses `Shell`. It is never opened by itself.
   - When the channel reports overflow, the view resets and calls `term_open` again for a fresh replay.
-  - Tests (component tests with a mocked `invoke`): `c149_claude_task_default_agent`, `c149_acp_task_shell_only`, `c149_shell_only_on_click`, `c149_overflow_reopens`.
+  - **Restarts:** when the task's run state changes to `Running` again (after `task_start`), an open agent terminal resets and calls `term_open` again, so it attaches to the new session.
+  - Tests (component tests with a mocked `invoke`): `c149_claude_task_default_agent`, `c149_acp_task_shell_only`, `c149_shell_only_on_click`, `c149_overflow_reopens`, `c149_restart_reattaches`.
 
 ### Chat and diff in the app (T5b)
 
