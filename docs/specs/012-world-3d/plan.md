@@ -16,11 +16,13 @@ ui/world/
       labels.ts         activityLabel, agentKindLabel, posture table, colours
       layout.ts         layoutBuilding (C-104)
       flights.ts        envelopeFlights (C-105)
+    webgl.ts            hasWebGL (C-106)
     hooks/
       useSeenMessages.ts         C-105
       usePrefersReducedMotion.ts C-106
     scene/              three.js objects, inside the Canvas
       WorldScene.tsx    C-107
+      FlightDriver.tsx  C-106, useFrame clock for the flights
       Building.tsx      C-107
       Character.tsx     C-108
       Envelope.tsx      C-109
@@ -28,7 +30,7 @@ ui/world/
       WorldView.tsx     C-106
       AgentList.tsx     C-110
       WorldCard.tsx     C-111
-      world.css         class names prefixed `colmena-world-`
+      *.css             one file per DOM component, class names prefixed `colmena-world-`
 ```
 
 ## Why a separate package from the office

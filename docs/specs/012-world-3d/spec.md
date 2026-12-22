@@ -83,10 +83,18 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 
 - **C-103: The package.** `ui/world/` is the pnpm package `@colmena/world`.
   - It follows C-91 of feature 009: `private`, `"type": "module"`, its own `package.json`, `tsconfig.json`, Vitest config and ESLint config with the raw-HTML rules, `lint` and `test` scripts like `apps/desktop`, everything public exported from `src/index.ts`, and the regenerated `pnpm-lock.yaml` committed with each new dependency listed and justified.
-  - Peer dependencies: `react` and `react-dom` 19, `three`, `@react-three/fiber` 9. The same are dev dependencies for the tests, plus `@react-three/test-renderer` and `@types/three`. `@react-three/drei` is allowed, but only for its `Html` component (C-107).
+  - Peer dependencies: `react` and `react-dom` 19, `three`, `@react-three/fiber` 9, and `@react-three/drei` (allowed only for its `Html` component, C-107). The same are dev dependencies for the tests, plus `@react-three/test-renderer` 9 (the line that matches R3F 9 and React 19) and `@types/three` at the same minor version as `three`.
   - It does not depend on `@tauri-apps/*`, the contracts, `@colmena/shared` or `@colmena/office`.
-  - **Placeholders:** T1 also writes `src/scene/Character.tsx` and `src/scene/Envelope.tsx` as placeholders with their final props: `Character` takes `{ placed: PlacedAgent, selected: boolean, onSelect(id), reducedMotion }` and renders a group named `agent-<id>` holding one box; `Envelope` takes `{ flight: Flight }` and renders one box named `envelope-<messageId>`. T2's `WorldScene` renders them, and T3 replaces their insides. This way T2 and T3 never touch the same file.
-  - Tests: `c103_package_exports` (every public name of C-104 and C-105; later tasks add theirs), and `c103_lint_rejects_raw_html`, as `c91_lint_rejects_raw_html`.
+  - **Placeholders:** T1 also writes every later component as a placeholder with its final props, so T2, T3 and T4 never touch the same file:
+    - `src/scene/Character.tsx`: `{ placed: PlacedAgent, selected: boolean, onSelect(id: string), reducedMotion: boolean }`, rendering a group named `agent-<id>` that holds one box. T3 replaces its insides;
+    - `src/scene/Envelope.tsx`: `{ flight: Flight }`, rendering one box named `envelope-<messageId>`. T3 replaces its insides;
+    - `src/components/AgentList.tsx`: `{ layout: WorldLayout, agents: readonly WorldAgent[], messages: readonly WorldMessage[], now: number, selectedId?: string, onSelect(id: string) }`, rendering an empty `data-testid="world-agent-list"`. T4 replaces its insides;
+    - `src/components/WorldCard.tsx`: `{ agent: WorldAgent, criteria: readonly string[], onOpenInOffice(id: string), onClose() }`, rendering an empty `data-testid="world-card"`. T4 replaces its insides;
+    - `hasWebGL` in `src/webgl.ts` and `usePrefersReducedMotion` in `src/hooks/usePrefersReducedMotion.ts`, as placeholders returning `false`, for T2;
+    - one empty CSS file per DOM component, imported by it: `WorldView.css`, `AgentList.css` and `WorldCard.css`, with class names prefixed `colmena-world-`. Each later task edits only its own component's CSS file.
+  - **Exports:** T1 exports every public name of the package from `src/index.ts`, placeholders included: the types, `layoutBuilding`, `envelopeFlights`, `useSeenMessages`, `makeSampleWorld`, `hasWebGL`, `usePrefersReducedMotion`, `WorldView`, `WorldScene`, `Character`, `Envelope`, `AgentList`, `WorldCard`. `hasWebGL`, `usePrefersReducedMotion`, `WorldView` and `WorldScene` are placeholders too, for T2. T2, T3 and T4 do not edit `src/index.ts`.
+  - **Test files:** each task's tests live in files named after what they test (for example `AgentList.test.tsx`), so tasks never edit the same test file.
+  - Tests: `c103_package_exports` (every name in the export list above), and `c103_lint_rejects_raw_html`, as `c91_lint_rejects_raw_html`.
 
 - **C-104: The building layout.** `layoutBuilding(input)` is a pure function. `input` is `{ projectName: string, agents: readonly WorldAgent[] }`. It returns:
 
@@ -115,8 +123,8 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
   ```
 
   - **Input cap:** only the first 200 agents of the input are used. The rest count in `droppedAgents`.
-  - **Room of an agent:** its `task`. With no task, its parent's task when `parentId` names an agent in the input that has one. Otherwise the lobby.
-  - **Rooms:** the lobby first, with id `lobby` and label "Lobby", only when at least one agent is in it. Then one room per task, sorted by task id with `localeCompare` and no locale argument, labelled with the task id. At most 32 task rooms: the rest are dropped, counted in `droppedRooms`, and their agents counted in `droppedAgents`.
+  - **Room of an agent:** its `task`. With no task, its parent's task when `parentId` names one of the first 200 agents and that agent has a `task` of its own. The lookup is one level only: a grandparent is never used. Otherwise the lobby.
+  - **Rooms:** the lobby first, with id `lobby` and label "Lobby", only when at least one agent is in it. Then one room per task, sorted by task id with `localeCompare` and no locale argument, labelled with the task id. At most 32 task rooms, not counting the lobby: the rest are dropped, counted in `droppedRooms`, and their agents counted in `droppedAgents`.
   - **Grid:** with `n` rooms, `cols = ceil(sqrt(n))`. Room `i` sits at column `i % cols` and row `floor(i / cols)`, with centre `x = col * 7`, `z = row * 7`. Then every room is shifted so that the centre of the grid's bounding box is at `x = 0`, `z = 0`.
   - **Slots:** the agents of a room, sorted by `id`, take slots 0 to 11. Slot `j` is at the room centre plus `x = -2.25 + (j % 4) * 1.5`, `z = -1.5 + floor(j / 4) * 1.5`. Agents beyond 12 are not placed and count in that room's `overflow`, not in `droppedAgents`.
   - **Posture and marker:** from the table above.
@@ -129,19 +137,28 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
   - A message flies while `0 <= now - seenAt < 2500`. `progress = (now - seenAt) / 2500`.
   - `position`: `x` and `z` go linearly from the sender's position to the receiver's; `y = 1.5 + 2 * sin(PI * progress)`.
   - **Dropped:** a flying message whose `from` or `to` is not a placed agent, or whose `from` equals its `to`, is left out and counted in `dropped`.
-  - **Cap:** at most 16 flights at once. The ones with the latest `seenAt` are kept; the others count in `dropped`.
+  - **Cap:** at most 16 flights at once. The ones with the latest `seenAt` are kept, ties broken by keeping the greater message id; the others count in `dropped`.
+  - **Order:** `flights` is sorted by `seenAt`, oldest first, then by message id.
   - `color` follows the colour table.
-  - `useSeenMessages(messages, now)` is a small React hook, also in T1, that keeps a map from message id to the first `now` at which that id was in `messages`, and returns the `seen` array. It forgets ids after 10 seconds, and holds at most 1,000 ids.
-  - **Sample data:** `makeSampleWorld(n, now)`, in `src/sample.ts`, returns `{ agents: WorldAgent[], messages: WorldMessage[] }` for `n` from 1 to 60 (other values are clamped). The agents have ids `sample-1` to `sample-n`, are spread over 6 tasks `sample-task-1` to `sample-task-6` (agent `k` in task `((k - 1) % 6) + 1`), and their activity cycles through the eight known activities, one step every 4 seconds of `now`, shifted by `k`. Every 3 seconds of `now`, one order message goes from one sample agent to the next. It is pure and deterministic for a given `n` and `now`.
-  - Tests: `c105_sample_world_deterministic`, `c105_progress_and_position`, `c105_not_yet_and_finished`, `c105_unknown_or_self_dropped`, `c105_cap_16_keeps_latest`, `c105_colors`, `c105_seen_hook_first_sight` (with `renderHook`).
+  - `useSeenMessages(messages, now)` is a small React hook, also in T1. It keeps a map from message id to the `now` at which that id first appeared in `messages`, and returns the `seen` array for the ids still in `messages`.
+    - **First render:** every message already present on the first render is recorded with `seenAt = 0`, so the bus history never flies when the world opens. Only messages that appear later fly.
+    - **Forgetting:** an id is forgotten only once it is no longer in `messages`, so a message never flies twice while it is still there.
+    - **Cap:** the map holds at most 1,000 ids. Since `messages` holds at most 1,000 items (C-30), this cap is only a guard: when it is hit, the oldest `seenAt` is forgotten first.
+  - **Sample data:** `makeSampleWorld(n, now)`, in `src/sample.ts`, returns `{ agents: WorldAgent[], messages: WorldMessage[] }`. `n` is clamped to 1 to 60. It is pure and deterministic for a given `n` and `now`.
+    - Agent `k` (1 to `n`): id `sample-<k>`, name `Agent <k>`, kind `other`, task `sample-task-<((k - 1) % 6) + 1>`, no branch, no parent.
+    - Its activity is entry `(floor(now / 4000) + k) % 8` of the activity list, in the order of feature 009's `ACTIVITIES` (`editing`, `running`, `reading`, `planning`, `delegating`, `waiting_permission`, `failed`, `idle`). `lastText` is "Sample <activity label>".
+    - One message: with `m = floor(now / 3000)`, id `sample-msg-<m>`, time `new Date(m * 3000).toISOString()`, kind `order`, from `sample-<(m % n) + 1>` to `sample-<((m + 1) % n) + 1>`. With `n = 1` the message goes from the agent to itself, so `envelopeFlights` drops it.
+  - Tests: `c105_sample_world_deterministic`, `c105_seen_hook_skips_history` (messages present on the first render get `seenAt = 0`), `c105_seen_hook_no_replay` (a message still present after 20 seconds is not seen again), `c105_progress_and_position`, `c105_not_yet_and_finished`, `c105_unknown_or_self_dropped`, `c105_cap_16_keeps_latest`, `c105_colors`, `c105_seen_hook_first_sight` (with `renderHook`).
 
 ### Scene: view, canvas and building (T2)
 
-- **C-106: The world view and WebGL.** `WorldView` takes `{ projectName, agents, messages, criteria?: Record<string, string[]>, selectedId?, onSelect(id), onOpenInOffice(id), debug?: boolean }`.
+- **C-106: The world view and WebGL.** `WorldView` takes `{ projectName, agents, messages, criteria?: Record<string, string[]>, selectedId?, onSelect(id?: string), onOpenInOffice(id: string), debug?: boolean }`. It passes `onSelect` on to `AgentList`, `WorldScene` and `Character` with a required id, and to the card as `onClose = () => onSelect(undefined)`.
   - It checks WebGL once, with `hasWebGL()`: it creates a `canvas` element and asks for a `webgl2`, then a `webgl` context. jsdom has neither.
   - **With WebGL**, it renders an `@react-three/fiber` `Canvas` holding `WorldScene` (C-107), inside a container `data-testid="world-canvas"`.
+  - **Clock and flights:** inside the `Canvas`, a small component `FlightDriver` calls `envelopeFlights(seen, layout.agents, Date.now())` in `useFrame` and passes the flights to `WorldScene`. `WorldView` memoises `layoutBuilding` on `projectName` and `agents`, and gets `seen` from `useSeenMessages(messages, Date.now())`. The DOM parts (agent list, last-message line) re-render once a second.
+  - **jsdom:** jsdom has no `matchMedia`, and its `canvas.getContext` is not implemented and logs an error. `hasWebGL` catches any error and returns false, and `usePrefersReducedMotion` returns false when `matchMedia` is missing. Tests stub `getContext` and `matchMedia` instead of relying on jsdom's defaults.
   - **Without WebGL**, it renders `data-testid="world-fallback"` with the text "The 3D view needs WebGL, which is not available here. The agent list and the office still work."
-  - In both cases it renders the agent list (C-110), and the card (C-111) when an agent is selected.
+  - In both cases it renders `AgentList` (C-110), and `WorldCard` (C-111) when `selectedId` names an agent of the input, with `criteria[selectedId] ?? []`.
   - **Camera:** a fixed isometric orthographic camera, looking at the origin from `(20, 20, 20)`, with its zoom set so the whole floor fits. There are no orbit controls in v1.
   - **Reduced motion:** when `matchMedia("(prefers-reduced-motion: reduce)")` matches, the canvas uses `frameloop="demand"` and nothing animates (C-108, C-109).
   - **Debug:** when `debug` is true, an fps counter, `data-testid="world-fps"`, shows the frames per second averaged over the last second.
@@ -152,7 +169,7 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
   - Each room is a group named `room-<id>` at its `x`, `z`, with a floor tile and low walls on two sides, so the inside stays visible from the camera. The lobby's floor tile has a different colour from task rooms.
   - Each room has a label with its `label` text, using drei's `Html` inside a group named `label-<id>`. When a room has `overflow > 0`, the label also shows `+N`.
   - Lights: one ambient and one directional light. No shadows in v1.
-  - Tests may mock drei's `Html` as a plain group. Tests: `c107_floor_and_rooms` (one `room-<id>` per room, at its position), `c107_labels` (one `label-<id>` per room, with `+N` on overflow).
+  - Tests mock drei with `vi.mock("@react-three/drei", ...)`, replacing `Html` with a plain group that renders its text as `userData.text`, because drei's `Html` needs a DOM root the test renderer does not have, and importing drei in jsdom is slow. Tests: `c107_floor_and_rooms` (one `room-<id>` per room, at its position), `c107_labels` (one `label-<id>` per room, with `+N` on overflow).
 
 ### Characters and envelopes (T3)
 
@@ -163,10 +180,10 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
   - The selected agent has a ring on the floor, a mesh named `selection-ring`.
   - Clicking a character calls `onSelect(id)`.
   - **Animation:** `typing` bobs gently and markers turn slowly, through `useFrame`. With `reducedMotion`, nothing moves.
-  - Tests: `c108_one_group_per_agent`, `c108_posture_props`, `c108_markers`, `c108_selection_ring`, `c108_click_selects` (with the test renderer's event support), `c108_no_animation_when_reduced` (positions unchanged after advancing frames).
+  - Tests: `c108_one_group_per_agent`, `c108_posture_props`, `c108_markers`, `c108_selection_ring`, `c108_click_selects` (with the test renderer's `renderer.fireEvent(object, "onClick")`), `c108_no_animation_when_reduced` (positions unchanged after advancing frames).
 
 - **C-109: Envelopes.** Each flight is a small box mesh named `envelope-<messageId>` at its `position`, with `userData.kind` and its `color`.
-  - Without `reducedMotion`, `WorldView` recomputes the flights every frame. With it, flights are not drawn at all, and the agent list shows the latest message instead (C-110).
+  - Without `reducedMotion`, `FlightDriver` (C-106) recomputes the flights every frame. With it, flights are not drawn at all, and the agent list shows the latest message instead (C-110).
   - Tests: `c109_envelope_per_flight`, `c109_color_by_kind`, `c109_hidden_when_reduced`.
 
 ### Agent list and card (T4)
@@ -174,16 +191,16 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 - **C-110: The agent list.** A visible side panel next to the world, `data-testid="world-agent-list"`, with the heading "Agents".
   - One `<button>` per agent of the input, `data-testid="world-agent"` with `data-agent-id`, showing the name and the activity label, plus "waiting for you" or "failed" next to agents with a marker. Agents are grouped by room, under the room label.
   - Clicking a button, or pressing Enter or Space on it, calls `onSelect(id)`. The selected one has `aria-pressed="true"`.
-  - Agents that were not placed (room overflow or caps) are still listed, so nobody is hidden.
+  - Agents that were not placed are still listed, so nobody is hidden: room overflow agents under their room, and agents of dropped rooms or past the 200 cap in a last group, "Not shown in the world".
   - When the most recent message is less than 10 seconds old, a line, `data-testid="world-last-message"`, says "<sender name> to <receiver name>: <kind>". This is the only message cue under reduced motion.
   - With no agents: "No agents yet. Start a task or turn on demo mode."
   - **Plain text:** test `c110_text_is_plain`, as `c96_text_is_plain` in feature 009.
-  - Tests: `c110_grouped_by_room`, `c110_select_by_click_and_keyboard`, `c110_lists_unplaced_agents`, `c110_last_message_line`, `c110_empty_state`.
+  - Tests: `c110_grouped_by_room`, `c110_select_by_click_and_keyboard`, `c110_lists_unplaced_agents` (room overflow, and the "Not shown in the world" group), `c110_last_message_line`, `c110_empty_state`.
 
 - **C-111: The floating card.** `WorldCard` is a DOM overlay over the world, `data-testid="world-card"`, with `role="dialog"`, `aria-modal="false"` and `aria-labelledby` pointing at the agent's name.
-  - It shows: the name, the kind label, the activity label, the task and branch when present, the last action (`lastText`), and the criteria from `criteria[agentId]` as a list. With no criteria it says "No criteria yet."
+  - It shows: the name, the kind label, the activity label, the task and branch when present, the last action (`lastText`), and its `criteria` as a list. With no criteria it says "No criteria yet."
   - A button "Open in office" calls `onOpenInOffice(id)`.
-  - A "Close" button, or Escape, closes it by calling `onSelect` with no agent (the prop is typed `onSelect(id?: string)`).
+  - A "Close" button, or Escape, calls `onClose()`.
   - When it opens, focus moves to the card's heading. When it closes, focus goes back to the element that opened it, when that element still exists.
   - **Plain text:** test `c111_text_is_plain`.
   - Tests: `c111_shows_agent_details`, `c111_no_criteria_yet`, `c111_open_in_office`, `c111_close_and_escape`, `c111_focus_moves_and_returns`.
@@ -193,6 +210,7 @@ Tests use Vitest. Pure functions are tested directly. Scene components are teste
 - **C-112: World and office in the app.** `apps/desktop` adds `@colmena/world` as a workspace dependency.
   - A switch at the top of the app, two buttons "World" and "Office" with `aria-pressed`, `data-testid="view-world"` and `view-office`. The choice is kept in `localStorage` under `colmena.view`. The default is the world.
   - The world is loaded with `React.lazy` only when it is first shown, so three.js does not slow down the office.
+  - **Dependencies:** `apps/desktop` adds `three`, `@react-three/fiber` and `@react-three/drei` itself, at the versions `@colmena/world` uses, because they are peer dependencies there. The PR commits the regenerated lockfile.
   - The app passes 009's roster (`buildRoster`) as `agents`, the bus messages as `messages`, and the open repository's folder name as `projectName` ("Project" when none is open).
   - "Open in office" selects that agent in the office and switches to the office view. The selection is shared by both views.
   - **Type check:** test `c112_types_assignable` checks at compile time, as in C-101, that `RosterAgent` is assignable to `WorldAgent` and `OfficeMessage` to `WorldMessage`.
