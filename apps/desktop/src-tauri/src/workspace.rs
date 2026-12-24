@@ -307,6 +307,364 @@ impl Registry {
     }
 }
 
+// ---------------------------------------------------------------- state
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use colmena_core::pty::{PtyError, PtyEvent, PtyId, PtyManager, PtySpec};
+
+const UNKNOWN: &str = "Unknown terminal";
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[derive(Default)]
+struct Runtime {
+    /// `Some(code)` once the session ended; the code can be unknown.
+    ended: Option<Option<i32>>,
+    /// Stops the forwarding thread of the current subscription.
+    cancel: Option<Arc<AtomicBool>>,
+}
+
+#[derive(Default)]
+struct Inner {
+    reg: Registry,
+    rt: HashMap<String, Runtime>,
+}
+
+/// One per app run: the core manager plus the workspace bookkeeping.
+pub struct WorkspaceState {
+    mgr: Arc<PtyManager>,
+    inner: Arc<Mutex<Inner>>,
+}
+
+impl Default for WorkspaceState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct SessionInfo {
+    pub id: String,
+    pub preset: Preset,
+    pub label: String,
+    pub folder: String,
+    pub started_at_ms: u64,
+    pub state: &'static str,
+    pub exit_code: Option<i32>,
+    pub stopped_by_user: bool,
+}
+
+fn parse_id(id: &str) -> Result<PtyId, String> {
+    id.parse::<PtyId>().map_err(|_| UNKNOWN.to_string())
+}
+
+fn map_io(e: PtyError) -> String {
+    match e {
+        PtyError::UnknownSession => UNKNOWN.to_string(),
+        PtyError::Ended => "The terminal has ended".to_string(),
+        PtyError::WriteTooLarge => "Too much input at once".to_string(),
+        PtyError::BadSize => "Bad terminal size".to_string(),
+        other => other.to_string(),
+    }
+}
+
+impl WorkspaceState {
+    pub fn new() -> Self {
+        WorkspaceState {
+            mgr: Arc::new(PtyManager::new()),
+            inner: Arc::new(Mutex::new(Inner::default())),
+        }
+    }
+
+    /// C-174: checks the folder and remembers it for this app run.
+    pub fn open_folder(&self, raw: &str) -> Result<String, String> {
+        let canon = open_folder(raw)?.to_string_lossy().into_owned();
+        lock(&self.inner).reg.add_opened_folder(&canon);
+        Ok(canon)
+    }
+
+    /// C-175 and C-176: starts a preset in an opened folder.
+    pub fn start(&self, folder: &str, preset: &str) -> Result<SessionInfo, String> {
+        let preset = Preset::parse(preset).ok_or("Unknown agent type")?;
+        let sys = system_directory().ok_or("Could not find the Windows system folder")?;
+        let path_var = std::env::var_os("PATH").unwrap_or_default();
+        let pathext = std::env::var_os("PATHEXT");
+        let plan = plan_launch(preset, &path_var, pathext.as_deref(), &sys)?;
+        self.start_with_plan(folder, preset, plan)
+    }
+
+    /// Test seam: the same as `start` with the launch plan already built.
+    pub fn start_with_plan(
+        &self,
+        folder: &str,
+        preset: Preset,
+        plan: LaunchPlan,
+    ) -> Result<SessionInfo, String> {
+        let folder = open_folder(folder)
+            .ok()
+            .map(|p| p.to_string_lossy().into_owned())
+            .filter(|f| lock(&self.inner).reg.is_opened(f))
+            .ok_or("Open the folder first")?;
+        let spec = PtySpec {
+            program: plan.program,
+            args: plan.args,
+            raw_args: plan.raw_args,
+            cwd: PathBuf::from(&folder),
+            env: vec![(OsString::from("COLMENA_WORKSPACE"), OsString::from("1"))],
+            cols: COLS,
+            rows: ROWS,
+        };
+        let pty_id = self.mgr.spawn(spec).map_err(|e| match e {
+            PtyError::TooManySessions => {
+                "Too many running terminals (16). Stop one first.".to_string()
+            }
+            other => format!("Could not start {}: {other}", preset.label()),
+        })?;
+        let id = pty_id.to_string();
+        let meta = {
+            let mut g = lock(&self.inner);
+            let label = g.reg.next_label(preset, &folder);
+            let meta = SessionMeta {
+                id: id.clone(),
+                preset,
+                label,
+                folder,
+                started_at_ms: SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0),
+                stopped_by_user: false,
+            };
+            g.reg.insert(meta.clone());
+            g.rt.insert(id.clone(), Runtime::default());
+            meta
+        };
+        // One watcher per session records the end, so `list` can tell a
+        // running session from one that ended with an unknown exit code.
+        let mgr = Arc::clone(&self.mgr);
+        let inner = Arc::clone(&self.inner);
+        let watch_id = id.clone();
+        std::thread::spawn(move || {
+            let code = mgr.wait_exit(pty_id).unwrap_or(None);
+            if let Some(rt) = lock(&inner).rt.get_mut(&watch_id) {
+                rt.ended = Some(code);
+            }
+        });
+        Ok(self.info(&meta))
+    }
+
+    fn info(&self, m: &SessionMeta) -> SessionInfo {
+        let ended = lock(&self.inner).rt.get(&m.id).and_then(|r| r.ended);
+        SessionInfo {
+            id: m.id.clone(),
+            preset: m.preset,
+            label: m.label.clone(),
+            folder: m.folder.clone(),
+            started_at_ms: m.started_at_ms,
+            state: if ended.is_some() { "exited" } else { "running" },
+            exit_code: ended.flatten(),
+            stopped_by_user: m.stopped_by_user,
+        }
+    }
+
+    /// C-176: every session, in start order. Sessions the core dropped
+    /// (oldest ended, C-138) disappear too.
+    pub fn list(&self) -> Vec<SessionInfo> {
+        let metas: Vec<SessionMeta> = {
+            let mut g = lock(&self.inner);
+            let mgr = &self.mgr;
+            let Inner { reg, rt } = &mut *g;
+            reg.retain_known(|id| {
+                id.parse::<PtyId>()
+                    .is_ok_and(|p| mgr.exit_status(p).is_ok())
+            });
+            rt.retain(|id, _| reg.get(id).is_some());
+            reg.all().to_vec()
+        };
+        metas.iter().map(|m| self.info(m)).collect()
+    }
+
+    fn known(&self, id: &str) -> Result<PtyId, String> {
+        if lock(&self.inner).reg.get(id).is_none() {
+            return Err(UNKNOWN.to_string());
+        }
+        parse_id(id)
+    }
+
+    pub fn stop(&self, id: &str) -> Result<(), String> {
+        let pty_id = self.known(id)?;
+        self.mgr.kill(pty_id).map_err(map_io)?;
+        let mut g = lock(&self.inner);
+        let running = g.rt.get(id).is_some_and(|r| r.ended.is_none());
+        if running {
+            g.reg.mark_stopped(id);
+        }
+        Ok(())
+    }
+
+    pub fn remove(&self, id: &str) -> Result<(), String> {
+        let pty_id = self.known(id)?;
+        let _ = self.mgr.remove(pty_id);
+        let mut g = lock(&self.inner);
+        if let Some(c) = g.rt.remove(id).and_then(|r| r.cancel) {
+            c.store(true, Ordering::Release);
+        }
+        g.reg.remove(id);
+        Ok(())
+    }
+
+    pub fn write(&self, id: &str, data: &str) -> Result<(), String> {
+        let pty_id = self.known(id)?;
+        self.mgr.write(pty_id, data.as_bytes()).map_err(map_io)
+    }
+
+    pub fn resize(&self, id: &str, cols: u16, rows: u16) -> Result<(), String> {
+        let pty_id = self.known(id)?;
+        self.mgr.resize(pty_id, cols, rows).map_err(map_io)
+    }
+
+    /// C-176: subscribes `send` to the session, replacing the previous
+    /// subscription. `send` gets one encoded frame and returns false when the
+    /// webview is gone, which ends the forwarding thread.
+    pub fn open_terminal<F>(&self, id: &str, send: F) -> Result<(), String>
+    where
+        F: Fn(Vec<u8>) -> bool + Send + 'static,
+    {
+        let pty_id = self.known(id)?;
+        let sub = self.mgr.subscribe(pty_id).map_err(map_io)?;
+        let cancel = Arc::new(AtomicBool::new(false));
+        {
+            let mut g = lock(&self.inner);
+            let rt = g.rt.entry(id.to_string()).or_default();
+            if let Some(old) = rt.cancel.replace(Arc::clone(&cancel)) {
+                old.store(true, Ordering::Release);
+            }
+        }
+        let mgr = Arc::clone(&self.mgr);
+        std::thread::spawn(move || {
+            let mut exited = false;
+            loop {
+                if cancel.load(Ordering::Acquire) {
+                    return;
+                }
+                let frame = match sub.recv_timeout(Duration::from_millis(100)) {
+                    Ok(PtyEvent::Replay(b)) => encode_bytes_frame(TAG_REPLAY, &b),
+                    Ok(PtyEvent::Data(b)) => encode_bytes_frame(TAG_DATA, &b),
+                    Ok(PtyEvent::Exited(c)) => {
+                        exited = true;
+                        encode_exited_frame(c)
+                    }
+                    Ok(PtyEvent::Overflow) => {
+                        send(encode_overflow_frame());
+                        return;
+                    }
+                    Err(RecvTimeoutError::Timeout) => continue,
+                    Err(RecvTimeoutError::Disconnected) => {
+                        if !exited {
+                            let code = mgr.exit_status(pty_id).ok().flatten();
+                            send(encode_exited_frame(code));
+                        }
+                        return;
+                    }
+                };
+                if cancel.load(Ordering::Acquire) || !send(frame) {
+                    return;
+                }
+            }
+        });
+        Ok(())
+    }
+
+    /// C-178: kills every session. Called from the app's exit hook.
+    pub fn shutdown(&self) {
+        self.mgr.shutdown();
+        let mut g = lock(&self.inner);
+        for rt in g.rt.values_mut() {
+            if let Some(c) = rt.cancel.take() {
+                c.store(true, Ordering::Release);
+            }
+        }
+    }
+}
+
+/// C-178 test seam: what the app's exit hook runs.
+pub fn on_exit(state: &WorkspaceState) {
+    state.shutdown();
+}
+
+// -------------------------------------------------------------- commands
+
+use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::State;
+
+#[tauri::command]
+pub async fn workspace_open_folder(
+    state: State<'_, WorkspaceState>,
+    path: String,
+) -> Result<String, String> {
+    state.open_folder(&path)
+}
+
+#[tauri::command]
+pub async fn workspace_start(
+    state: State<'_, WorkspaceState>,
+    folder: String,
+    preset: String,
+) -> Result<SessionInfo, String> {
+    state.start(&folder, &preset)
+}
+
+#[tauri::command]
+pub async fn workspace_list(state: State<'_, WorkspaceState>) -> Result<Vec<SessionInfo>, String> {
+    Ok(state.list())
+}
+
+#[tauri::command]
+pub async fn workspace_stop(state: State<'_, WorkspaceState>, id: String) -> Result<(), String> {
+    state.stop(&id)
+}
+
+#[tauri::command]
+pub async fn workspace_remove(state: State<'_, WorkspaceState>, id: String) -> Result<(), String> {
+    state.remove(&id)
+}
+
+#[tauri::command]
+pub async fn term_open(
+    state: State<'_, WorkspaceState>,
+    id: String,
+    on_output: Channel<InvokeResponseBody>,
+) -> Result<(), String> {
+    state.open_terminal(&id, move |frame| {
+        on_output.send(InvokeResponseBody::Raw(frame)).is_ok()
+    })
+}
+
+#[tauri::command]
+pub async fn term_write(
+    state: State<'_, WorkspaceState>,
+    id: String,
+    data: String,
+) -> Result<(), String> {
+    state.write(&id, &data)
+}
+
+#[tauri::command]
+pub async fn term_resize(
+    state: State<'_, WorkspaceState>,
+    id: String,
+    cols: u16,
+    rows: u16,
+) -> Result<(), String> {
+    state.resize(&id, cols, rows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -475,7 +833,7 @@ mod tests {
     }
 
     #[test]
-    fn c176_labels_numbered() {
+    fn c176_label_counter_never_reuses() {
         let mut r = Registry::default();
         assert_eq!(r.next_label(Preset::Shell, "C:\\p"), "PowerShell");
         assert_eq!(r.next_label(Preset::Shell, "C:\\p"), "PowerShell 2");
@@ -492,5 +850,257 @@ mod tests {
         });
         r.remove("1");
         assert_eq!(r.next_label(Preset::Shell, "C:\\p"), "PowerShell 3");
+    }
+
+    // ---- session tests (Windows: they run real cmd.exe sessions) ----
+
+    #[cfg(windows)]
+    mod sessions {
+        use super::super::*;
+        use std::sync::mpsc;
+        use std::time::Instant;
+
+        fn dir() -> PathBuf {
+            super::temp_dir()
+        }
+
+        fn cmd_plan(raw: &str) -> LaunchPlan {
+            LaunchPlan {
+                program: system_directory().unwrap().join("cmd.exe"),
+                args: vec![],
+                raw_args: Some(OsString::from(raw)),
+            }
+        }
+
+        fn running_plan() -> LaunchPlan {
+            cmd_plan("/d /k")
+        }
+
+        fn opened(state: &WorkspaceState) -> String {
+            state.open_folder(dir().to_str().unwrap()).unwrap()
+        }
+
+        fn wait_until(what: &str, f: impl Fn() -> bool) {
+            let end = Instant::now() + Duration::from_secs(20);
+            while Instant::now() < end {
+                if f() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            panic!("timed out waiting for {what}");
+        }
+
+        fn collect_until(rx: &mpsc::Receiver<Vec<u8>>, needle: &str) -> bool {
+            let end = Instant::now() + Duration::from_secs(20);
+            let mut all = Vec::new();
+            while Instant::now() < end {
+                if let Ok(f) = rx.recv_timeout(Duration::from_millis(100)) {
+                    all.extend_from_slice(&f);
+                    if String::from_utf8_lossy(&all).contains(needle) {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+
+        #[test]
+        fn c176_start_needs_open_folder() {
+            let state = WorkspaceState::new();
+            let d = dir();
+            let err = state
+                .start_with_plan(d.to_str().unwrap(), Preset::Shell, running_plan())
+                .unwrap_err();
+            assert_eq!(err, "Open the folder first");
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_start_and_list() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let info = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            assert_eq!(info.label, "PowerShell");
+            assert_eq!(info.state, "running");
+            let list = state.list();
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].id, info.id);
+            assert_eq!(list[0].folder, f);
+            assert_eq!(list[0].exit_code, None);
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_labels_numbered() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let a = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            let b = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            assert_eq!(b.label, "PowerShell 2");
+            state.remove(&a.id).unwrap();
+            let c = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            assert_eq!(c.label, "PowerShell 3");
+            let labels: Vec<_> = state.list().into_iter().map(|s| s.label).collect();
+            assert_eq!(labels, vec!["PowerShell 2", "PowerShell 3"]);
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_too_many_sessions() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            for _ in 0..16 {
+                state
+                    .start_with_plan(&f, Preset::Shell, running_plan())
+                    .unwrap();
+            }
+            let err = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap_err();
+            assert_eq!(err, "Too many running terminals (16). Stop one first.");
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_ended_cap_drops_oldest() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let mut ids = Vec::new();
+            for _ in 0..17 {
+                let i = state
+                    .start_with_plan(&f, Preset::Shell, cmd_plan("/d /c exit 0"))
+                    .unwrap();
+                ids.push(i.id.clone());
+                wait_until("exit", || {
+                    state
+                        .list()
+                        .iter()
+                        .any(|s| s.id == i.id && s.state == "exited")
+                        || !state.list().iter().any(|s| s.id == i.id)
+                });
+            }
+            let list = state.list();
+            assert_eq!(list.len(), 16);
+            assert!(!list.iter().any(|s| s.id == ids[0]));
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_start_cmd_shim() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let d = dir().join("with space");
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("claude.cmd"), "@echo off\r\necho shim-marker-42\r\n").unwrap();
+            let plan = plan_launch(
+                Preset::Claude,
+                &join_paths_for_test(&d),
+                None,
+                &system_directory().unwrap(),
+            )
+            .unwrap();
+            let info = state.start_with_plan(&f, Preset::Claude, plan).unwrap();
+            let (tx, rx) = mpsc::channel();
+            state
+                .open_terminal(&info.id, move |fr| tx.send(fr).is_ok())
+                .unwrap();
+            assert!(collect_until(&rx, "shim-marker-42"));
+            state.shutdown();
+        }
+
+        fn join_paths_for_test(d: &Path) -> OsString {
+            std::env::join_paths([d]).unwrap()
+        }
+
+        #[test]
+        fn c176_stop_keeps_ended() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let info = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            state.stop(&info.id).unwrap();
+            wait_until("ended", || state.list().iter().any(|s| s.state == "exited"));
+            let list = state.list();
+            assert_eq!(list.len(), 1);
+            assert!(list[0].stopped_by_user);
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_remove() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let info = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            state.remove(&info.id).unwrap();
+            assert!(state.list().is_empty());
+            assert_eq!(state.remove(&info.id).unwrap_err(), "Unknown terminal");
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_unknown_terminal() {
+            let state = WorkspaceState::new();
+            let bad = ["nope", "00000000000000000000000000000000"];
+            for id in bad {
+                assert_eq!(state.stop(id).unwrap_err(), "Unknown terminal");
+                assert_eq!(state.remove(id).unwrap_err(), "Unknown terminal");
+                assert_eq!(state.write(id, "x").unwrap_err(), "Unknown terminal");
+                assert_eq!(state.resize(id, 80, 24).unwrap_err(), "Unknown terminal");
+                assert_eq!(
+                    state.open_terminal(id, |_| true).unwrap_err(),
+                    "Unknown terminal"
+                );
+            }
+        }
+
+        #[test]
+        fn c176_reopen_replaces_subscription() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            let info = state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            let (tx_a, rx_a) = mpsc::channel();
+            state
+                .open_terminal(&info.id, move |fr| tx_a.send(fr).is_ok())
+                .unwrap();
+            let (tx_b, rx_b) = mpsc::channel();
+            state
+                .open_terminal(&info.id, move |fr| tx_b.send(fr).is_ok())
+                .unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+            while rx_a.try_recv().is_ok() {}
+            state.write(&info.id, "echo second-marker\r\n").unwrap();
+            assert!(collect_until(&rx_b, "second-marker"));
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(rx_a.try_recv().is_err(), "old subscription still receives");
+            state.shutdown();
+        }
+
+        #[test]
+        fn c178_shutdown_on_exit() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            state
+                .start_with_plan(&f, Preset::Shell, running_plan())
+                .unwrap();
+            on_exit(&state);
+            assert!(state.list().is_empty());
+        }
     }
 }

@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-term-write"
+description = "Allows calling the term_write command"
+commands.allow = ["term_write"]

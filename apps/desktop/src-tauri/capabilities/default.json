@@ -1,10 +1,20 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: app_info command and core window permissions only",
-  "windows": ["main"],
+  "description": "Main window: app_info, workspace and terminal commands, and core window permissions only",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "allow-app-info",
+    "allow-workspace-open-folder",
+    "allow-workspace-start",
+    "allow-workspace-list",
+    "allow-term-open",
+    "allow-term-write",
+    "allow-term-resize",
+    "allow-workspace-stop",
+    "allow-workspace-remove",
     "core:window:default",
     "core:event:default",
     "core:webview:default"

@@ -10,9 +10,27 @@ fn app_info() -> colmena_contracts::AppInfo {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .manage(workspace::WorkspaceState::new())
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            workspace::workspace_open_folder,
+            workspace::workspace_start,
+            workspace::workspace_list,
+            workspace::workspace_stop,
+            workspace::workspace_remove,
+            workspace::term_open,
+            workspace::term_write,
+            workspace::term_resize,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // C-178: no agent process outlives the app.
+            if let tauri::RunEvent::Exit = event {
+                use tauri::Manager;
+                workspace::on_exit(&app.state::<workspace::WorkspaceState>());
+            }
+        });
 }
 
 #[cfg(test)]
@@ -39,6 +57,14 @@ mod tests {
     fn c08_capabilities_minimal() {
         const ALLOWED: &[&str] = &[
             "allow-app-info",
+            "allow-workspace-open-folder",
+            "allow-workspace-start",
+            "allow-workspace-list",
+            "allow-term-open",
+            "allow-term-write",
+            "allow-term-resize",
+            "allow-workspace-stop",
+            "allow-workspace-remove",
             "core:window:default",
             "core:event:default",
             "core:webview:default",
