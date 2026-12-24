@@ -31,14 +31,20 @@ pub(crate) const MAX_STDERR: usize = 4096;
 /// Largest stdout git may print before the call fails, in bytes (8 MiB).
 pub(crate) const MAX_STDOUT_BYTES: usize = 8 * 1024 * 1024;
 
-/// Largest stderr git may print before the call fails, in bytes (64 KiB).
-/// The error still keeps at most [`MAX_STDERR`] of it.
+/// Most stderr kept from a git call, in bytes (64 KiB). Stderr is read to the
+/// end, so git never blocks on a full pipe, but anything past this is
+/// discarded and never fails the call: a chatty hook must not leave a
+/// half-made worktree. An error still keeps at most [`MAX_STDERR`] of it.
 pub(crate) const MAX_STDERR_BYTES: usize = 64 * 1024;
 
 /// Variables removed from every git child's environment, on top of every
 /// `GIT_CONFIG_KEY_*` and `GIT_CONFIG_VALUE_*`. The first eight are the ones
 /// spec 004 lists; the rest also point git at another repository's data, or
-/// at other programs to run (`GIT_EXEC_PATH`).
+/// at other programs to run or at another config file (`GIT_CONFIG_GLOBAL`,
+/// `GIT_CONFIG_SYSTEM` and `GIT_CONFIG_NOSYSTEM`, which could bring in a
+/// `core.hooksPath`). `GIT_EXEC_PATH` is defensive: git already runs its own
+/// helpers from its install folder, but a value set by the caller must never
+/// change which programs git starts.
 /// Names are matched case-insensitively, as Windows environment names are.
 const CLEARED_VARS: &[&str] = &[
     "GIT_DIR",
@@ -52,6 +58,9 @@ const CLEARED_VARS: &[&str] = &[
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_NAMESPACE",
     "GIT_EXEC_PATH",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_SYSTEM",
+    "GIT_CONFIG_NOSYSTEM",
 ];
 
 /// Prefixes of indexed config variables, also removed.
@@ -121,6 +130,17 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
+        self.command_with_env(args, std::env::vars_os().map(|(k, _)| k))
+    }
+
+    /// Like [`Git::command`], with the names of the inherited environment
+    /// given explicitly, so tests need not touch the process environment.
+    fn command_with_env<I, S, K>(&self, args: I, inherited: K) -> Command
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+        K: IntoIterator<Item = std::ffi::OsString>,
+    {
         let mut cmd = Command::new(&self.exe);
         // C-37: long paths on Windows. Git ignores `core.longpaths` on other
         // systems, so passing it on every OS is harmless and keeps one layout.
@@ -130,7 +150,7 @@ impl Git {
         for var in CLEARED_VARS {
             cmd.env_remove(var);
         }
-        for (key, _) in std::env::vars_os() {
+        for key in inherited {
             if key.to_str().is_some_and(is_cleared_var) {
                 cmd.env_remove(&key);
             }
@@ -152,8 +172,13 @@ impl Git {
         let deadline = start + self.timeout;
         let mut child = self.command(args).spawn().map_err(WorktreeError::Io)?;
         let over = Arc::new(AtomicBool::new(false));
-        let stdout = spawn_reader(child.stdout.take(), self.max_stdout, &over);
-        let stderr = spawn_reader(child.stderr.take(), self.max_stderr, &over);
+        let stdout = spawn_reader(child.stdout.take(), self.max_stdout, Overflow::Fail, &over);
+        let stderr = spawn_reader(
+            child.stderr.take(),
+            self.max_stderr,
+            Overflow::Discard,
+            &over,
+        );
         let status = wait_with_deadline(&mut child, deadline, &over)?;
         // The pipes close when git exits, unless a hook left a grandchild
         // holding them, so the readers get a bounded grace period.
@@ -238,12 +263,23 @@ enum ReadError {
 
 type Reader = Option<mpsc::Receiver<Result<Vec<u8>, ReadError>>>;
 
-/// Reads a pipe on its own thread, keeping at most `limit` bytes. Past the
-/// cap it sets `over` (so the caller kills git), drops the pipe and reports
-/// [`ReadError::TooLarge`], so memory never grows beyond `limit` plus one chunk.
+/// What a reader does with bytes past its limit.
+#[derive(Clone, Copy, PartialEq)]
+enum Overflow {
+    /// Set the flag (so the caller kills git), drop the pipe and report
+    /// [`ReadError::TooLarge`].
+    Fail,
+    /// Keep reading to the end, but keep only the first `limit` bytes.
+    Discard,
+}
+
+/// Reads a pipe on its own thread, keeping at most `limit` bytes, so memory
+/// never grows beyond `limit` plus one chunk. What happens past the limit
+/// depends on `overflow`.
 fn spawn_reader<R: Read + Send + 'static>(
     pipe: Option<R>,
     limit: usize,
+    overflow: Overflow,
     over: &Arc<AtomicBool>,
 ) -> Reader {
     let mut pipe = pipe?;
@@ -256,11 +292,16 @@ fn spawn_reader<R: Read + Send + 'static>(
             match pipe.read(&mut chunk) {
                 Ok(0) => break Ok(buf),
                 Ok(n) => {
-                    if buf.len() + n > limit {
-                        over.store(true, Ordering::SeqCst);
-                        break Err(ReadError::TooLarge);
+                    let room = limit - buf.len();
+                    if n > room {
+                        if overflow == Overflow::Fail {
+                            over.store(true, Ordering::SeqCst);
+                            break Err(ReadError::TooLarge);
+                        }
+                        buf.extend_from_slice(&chunk[..room]);
+                    } else {
+                        buf.extend_from_slice(&chunk[..n]);
                     }
-                    buf.extend_from_slice(&chunk[..n]);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
                 Err(e) => break Err(ReadError::Io(e)),
@@ -357,19 +398,63 @@ mod tests {
         }
     }
 
-    /// C-40: a reader stops at its cap with `TooLarge` and sets the flag.
+    /// C-38: `command` removes mixed-case config variables, the config-file
+    /// variables and `GIT_EXEC_PATH` from the child, and sets
+    /// `GIT_TERMINAL_PROMPT=0`.
+    #[test]
+    fn c38_command_removes_cleared_vars() {
+        let git = Git::new("git".into(), ".".into(), Duration::from_secs(5));
+        let names = [
+            "git_config_key_0",
+            "Git_Config_Value_0",
+            "GIT_CONFIG_KEY_12",
+            "git_config_count",
+            "Git_Exec_Path",
+            "GIT_CONFIG_GLOBAL",
+            "git_config_system",
+            "Git_Config_NoSystem",
+            "PATH",
+        ];
+        let cmd = git.command_with_env(["version"], names.iter().map(Into::into));
+        let envs: Vec<_> = cmd.get_envs().collect();
+        for name in &names[..names.len() - 1] {
+            assert!(
+                envs.iter()
+                    .any(|(k, v)| k.to_string_lossy().eq_ignore_ascii_case(name) && v.is_none()),
+                "{name} should be removed from the child"
+            );
+        }
+        assert!(
+            !envs.iter().any(|(k, _)| *k == "PATH"),
+            "PATH must be left alone"
+        );
+        assert!(envs
+            .iter()
+            .any(|(k, v)| *k == "GIT_TERMINAL_PROMPT" && v.is_some_and(|v| v == "0")));
+    }
+
+    /// C-40: with `Fail`, a reader stops at its cap with `TooLarge` and sets
+    /// the flag; with `Discard`, it reads to the end and keeps the first
+    /// `limit` bytes without failing.
     #[test]
     fn c40_reader_stops_at_cap() {
         let over = Arc::new(AtomicBool::new(false));
         let data = std::io::Cursor::new(vec![b'x'; 100_000]);
-        let rx = spawn_reader(Some(data), 1000, &over).unwrap();
+        let rx = spawn_reader(Some(data), 1000, Overflow::Fail, &over).unwrap();
         let res = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(matches!(res, Err(ReadError::TooLarge)));
         assert!(over.load(Ordering::SeqCst));
 
         let over = Arc::new(AtomicBool::new(false));
         let data = std::io::Cursor::new(vec![b'x'; 1000]);
-        let rx = spawn_reader(Some(data), 1000, &over).unwrap();
+        let rx = spawn_reader(Some(data), 1000, Overflow::Fail, &over).unwrap();
+        let res = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(matches!(res, Ok(v) if v.len() == 1000));
+        assert!(!over.load(Ordering::SeqCst));
+
+        let over = Arc::new(AtomicBool::new(false));
+        let data = std::io::Cursor::new(vec![b'x'; 100_000]);
+        let rx = spawn_reader(Some(data), 1000, Overflow::Discard, &over).unwrap();
         let res = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(matches!(res, Ok(v) if v.len() == 1000));
         assert!(!over.load(Ordering::SeqCst));

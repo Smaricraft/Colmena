@@ -226,8 +226,9 @@ fn c40_public_timeout_has_a_floor() {
     assert!(mgr.list().is_ok());
 }
 
-/// C-40: output past the cap fails the call with a clear `Git` error, for
-/// stdout and for stderr, and the manager still works afterwards.
+/// C-40: stdout past the cap fails the call with a clear `Git` error, and
+/// stderr past its cap is truncated without failing. Uses real git output
+/// of several KiB, and the manager still works afterwards.
 #[test]
 fn c40_output_cap_fails_clearly() {
     let Some((_dir, root, base)) = temp_repo() else {
@@ -235,26 +236,34 @@ fn c40_output_cap_fails_clearly() {
     };
     let mgr = WorktreeManager::new(&root, Some(base)).unwrap();
 
-    // stdout: `git version` prints more than 4 bytes.
+    // `git help -a` lists every command: several KiB, offline.
+    let full = mgr.git().run(["help", "-a"]).expect("help -a works");
+    assert!(
+        full.len() > 4096,
+        "expected several KiB, got {}",
+        full.len()
+    );
+
     let mut small_out = mgr.git().clone();
-    small_out.set_output_limits(4, git::MAX_STDERR_BYTES);
-    match small_out.run(["version"]) {
+    small_out.set_output_limits(1024, git::MAX_STDERR_BYTES);
+    match small_out.run(["help", "-a"]) {
         Err(WorktreeError::Git { code: None, stderr }) => {
             assert!(stderr.contains("stdout"), "{stderr}");
-            assert!(stderr.contains("larger than 4 bytes"), "{stderr}");
+            assert!(stderr.contains("larger than 1024 bytes"), "{stderr}");
         }
         other => panic!("expected a stdout cap error, got {other:?}"),
     }
 
-    // stderr: a failing call prints more than 8 bytes.
+    // stderr: a failing call prints more than 8 bytes. It is cut, not failed:
+    // the call returns git's own exit code.
     let mut small_err = mgr.git().clone();
     small_err.set_output_limits(git::MAX_STDOUT_BYTES, 8);
-    match small_err.run_raw(["colmena-no-such-subcommand"]) {
-        Err(WorktreeError::Git { code: None, stderr }) => {
-            assert!(stderr.contains("stderr"), "{stderr}");
-        }
-        other => panic!("expected a stderr cap error, got {other:?}"),
-    }
+    let raw = small_err
+        .run_raw(["colmena-no-such-subcommand"])
+        .expect("stderr overflow does not fail the call");
+    assert!(!raw.success);
+    assert!(raw.code.is_some());
+    assert_eq!(raw.stderr.len(), 8);
 
     // The default caps are the documented ones, and normal calls still work.
     assert_eq!(git::MAX_STDOUT_BYTES, 8 * 1024 * 1024);
