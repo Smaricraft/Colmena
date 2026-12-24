@@ -1,5 +1,7 @@
 //! Colmena desktop shell: thin Tauri wrapper around `colmena-core`.
 
+pub mod workspace;
+
 #[tauri::command]
 fn app_info() -> colmena_contracts::AppInfo {
     colmena_core::app_info()
