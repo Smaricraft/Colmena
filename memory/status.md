@@ -4,6 +4,7 @@ One line per event, newest first. Only the orchestrator writes it: each worker P
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-21 | claude (worker) | Branch `claude/event-bus` (#25, stacked on #22): `BusItem`, `BusFrame` and `validate_*` in contracts; `colmena_core::bus::EventBus` (tokio broadcast, snapshot under the publish lock) and `colmena_core::demo::DemoAgents`. C-23 to C-28 green locally, C-27 p95 about 0.1 ms in release; waiting for the reviewer and Grok Bot. |
 | 2026-12-24 | claude (orchestrator) | MVP day (David away): spec 016 (#100, MVP workspace, C-174 to C-179), core PTY #103 (014-T1) and app workspace #104 written by Claude developers and reviewed, with a security pass by the reviewer instead of Grok Bot on David's instruction. Demo branch `claude/mvp-demo` joins #96 and #104 for trying the app without merging. Nothing merged by request; merge order in `memory/for-david.md`. |
 | 2026-12-22 | claude (orchestrator) | Spec 015: temporary preview with sample data (C-170 to C-173). |
 | 2026-12-22 | grokbuild | Branch `grokbuild/fix-parse5-dev` (#91): jsdom upgraded to 31.3.0 so desktop, office and world tests use parse5 8.1.1; WebdriverIO stays at 10.2.0. |

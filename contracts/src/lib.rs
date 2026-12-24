@@ -7,11 +7,14 @@
 //!
 //! The wire format of [`Event`] and [`Message`] is decision 0003. Read them
 //! with [`parse_event`] and [`parse_message`], which also check every limit
-//! in [`limits`].
+//! in [`limits`]. Values built in Rust are checked with [`validate_event`]
+//! and [`validate_message`]. The core's bus carries them as [`BusItem`] and
+//! hands them to subscribers as [`BusFrame`] (spec 003).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+pub mod bus;
 pub mod event;
 pub mod ids;
 pub mod limits;
@@ -19,10 +22,13 @@ pub mod message;
 pub mod ts_export;
 pub mod validate;
 
+pub use bus::{BusFrame, BusItem};
 pub use event::{Activity, AgentKind, AgentRef, Event, EventKind, EventSource};
 pub use ids::{CriterionId, EventId, MessageId, TaskId, Timestamp};
 pub use message::{Message, MessageKind};
-pub use validate::{parse_event, parse_message, ContractError, Rule};
+pub use validate::{
+    parse_event, parse_message, validate_event, validate_message, ContractError, Rule,
+};
 
 /// Major version of the event and message format. Documents with any other
 /// `v` are rejected (decision 0003).

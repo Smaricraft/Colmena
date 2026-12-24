@@ -13,7 +13,7 @@ use std::path::{Component, Path, PathBuf};
 use schemars::JsonSchema;
 use ts_rs::{Config, TypeVisitor, TS};
 
-use crate::{AppInfo, Event, Message};
+use crate::{AppInfo, BusFrame, BusItem, Event, Message};
 
 /// Folder of the generated TypeScript, relative to the crate root.
 pub const GENERATED_TS_DIR: &str = "generated/ts";
@@ -66,7 +66,8 @@ impl std::error::Error for GenerateError {}
 
 /// Renders every exported contract type to TypeScript, without touching the disk.
 ///
-/// The roots are [`AppInfo`], [`Event`] and [`Message`]; every type they use
+/// The roots are [`AppInfo`], [`Event`], [`Message`] and [`BusFrame`] (which
+/// uses [`BusItem`]); every type they use
 /// is rendered too, once, so a new nested type needs no change here. A new
 /// top-level type must be added to the roots.
 pub fn render() -> Result<Vec<GeneratedFile>, GenerateError> {
@@ -79,6 +80,7 @@ pub fn render() -> Result<Vec<GeneratedFile>, GenerateError> {
     visitor.visit::<AppInfo>();
     visitor.visit::<Event>();
     visitor.visit::<Message>();
+    visitor.visit::<BusFrame>();
     if let Some(e) = visitor.error {
         return Err(GenerateError::Ts(e));
     }
@@ -117,12 +119,15 @@ impl TypeVisitor for Renderer {
     }
 }
 
-/// Renders the JSON Schema of [`Event`] and [`Message`], one file per type
+/// Renders the JSON Schema of [`Event`], [`Message`], [`BusItem`] and
+/// [`BusFrame`], one file per type
 /// with its nested definitions, without touching the disk.
 pub fn render_schema() -> Result<Vec<GeneratedFile>, GenerateError> {
     Ok(vec![
         schema_file::<Event>("event.schema.json")?,
         schema_file::<Message>("message.schema.json")?,
+        schema_file::<BusItem>("bus_item.schema.json")?,
+        schema_file::<BusFrame>("bus_frame.schema.json")?,
     ])
 }
 

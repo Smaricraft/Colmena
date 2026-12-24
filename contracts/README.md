@@ -107,6 +107,20 @@ Adapter authors should know these rules, because spec 002 does not list them:
 - `check_relative_path`, used by the generator's writer, also refuses `:` and `\` inside a path component, and the empty path, so it behaves the same on Windows and on other platforms.
 - The JSON Schema cannot reject impossible dates such as `2026-02-30`, nor check the 64 KiB size limit, and it lists only today's values of the open enums. Validation in Rust (`parse_event` and `parse_message`) is authoritative. The schema is for documentation and early checks.
 
+### Bus items and frames
+
+The core's event bus (spec 003) carries the two documents wrapped in `BusItem`, and hands them to subscribers, such as the UI, as `BusFrame`. Both are adjacently tagged, with `type` and `data`:
+
+| Type | `type` | `data` |
+| --- | --- | --- |
+| `BusItem` | `event` | An `Event` |
+| `BusItem` | `message` | A `Message` |
+| `BusFrame` | `item` | A `BusItem` |
+| `BusFrame` | `lagged` | `{ "missed": <number> }`: the subscriber was too slow and its oldest unread items were dropped |
+| `BusFrame` | `snapshot_end` | None: the history snapshot is complete, every later item is live |
+
+`validate_event` and `validate_message` check the same rules as `parse_event` and `parse_message` (and `v`) on values that are already built. `BusItem::validate` calls the right one, and the bus validates every item before it is published. Schemas: `schema/bus_item.schema.json` and `schema/bus_frame.schema.json`.
+
 ## Versioning
 
 `SCHEMA_VERSION` is `1`, and every document carries it in `v`.
@@ -125,4 +139,4 @@ The same command writes `generated/ts/` and `schema/`:
 cargo run -p colmena-contracts --example export_ts
 ```
 
-`c04_generated_ts_is_up_to_date` and `c19_generated_schema_is_up_to_date` fail on drift, and `c18_no_orphan_ts_files` and `c19_generated_schema_is_up_to_date` on files that no type produces. Every nested type of `AppInfo`, `Event` and `Message` is exported automatically; a new top-level type must be added to the roots in `render()`. The writer refuses absolute, drive, UNC and `..` paths.
+`c04_generated_ts_is_up_to_date` and `c19_generated_schema_is_up_to_date` fail on drift, and `c18_no_orphan_ts_files` and `c19_generated_schema_is_up_to_date` on files that no type produces. Every nested type of `AppInfo`, `Event`, `Message` and `BusFrame` is exported automatically; a new top-level type must be added to the roots in `render()`. The writer refuses absolute, drive, UNC and `..` paths.
