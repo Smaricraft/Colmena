@@ -8,6 +8,7 @@ use std::fmt;
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
+use quick_xml::XmlVersion;
 
 /// Deepest element nesting [`parse_junit`] accepts. One more level is [`ResultsError::TooDeep`].
 const MAX_DEPTH: usize = 64;
@@ -225,7 +226,7 @@ fn open_element(
     if *depth > MAX_DEPTH {
         return Err(ResultsError::TooDeep);
     }
-    if is_named(start, b"testcase") {
+    if is_named(start, "testcase") {
         open.push(OpenCase {
             depth: *depth,
             name: attribute(start, "name")?.unwrap_or_default(),
@@ -274,16 +275,16 @@ fn push_result(case: OpenCase, results: &mut Vec<TestResult>) -> Result<(), Resu
 }
 
 fn note_child(outcome: &mut Outcome, start: &BytesStart<'_>) {
-    if is_named(start, b"failure") || is_named(start, b"error") {
+    if is_named(start, "failure") || is_named(start, "error") {
         *outcome = Outcome::Failed;
         return;
     }
-    if is_named(start, b"skipped") && *outcome != Outcome::Failed {
+    if is_named(start, "skipped") && *outcome != Outcome::Failed {
         *outcome = Outcome::Skipped;
     }
 }
 
-fn is_named(start: &BytesStart<'_>, name: &[u8]) -> bool {
+fn is_named(start: &BytesStart<'_>, name: &str) -> bool {
     start.local_name().as_ref() == name
 }
 
@@ -291,7 +292,7 @@ fn attribute(start: &BytesStart<'_>, key: &str) -> Result<Option<String>, Result
     match start.try_get_attribute(key) {
         Ok(Some(attr)) => {
             let value = attr
-                .unescape_value()
+                .normalized_value(XmlVersion::Implicit1_0)
                 .map_err(|err| ResultsError::Malformed(err.to_string()))?;
             Ok(Some(value.into_owned()))
         }
