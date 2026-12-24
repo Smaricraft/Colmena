@@ -4,6 +4,11 @@ One line per event, newest first. Only the orchestrator writes it: each worker P
 
 | Date and time | Who | What |
 | --- | --- | --- |
+| 2026-12-24 | claude (orchestrator) | MVP day (David away): spec 016 (#100, MVP workspace, C-174 to C-179), core PTY #103 (014-T1) and app workspace #104 written by Claude developers and reviewed, with a security pass by the reviewer instead of Grok Bot on David's instruction. Demo branch `claude/mvp-demo` joins #96 and #104 for trying the app without merging. Nothing merged by request; merge order in `memory/for-david.md`. |
+| 2026-12-22 | claude (orchestrator) | Spec 015: temporary preview with sample data (C-170 to C-173). |
+| 2026-12-22 | grokbuild | Branch `grokbuild/fix-parse5-dev` (#91): jsdom upgraded to 31.3.0 so desktop, office and world tests use parse5 8.1.1; WebdriverIO stays at 10.2.0. |
+| 2026-12-22 | cursor | Branch `cursor/office-terminal-chat-diff` (#90): `TerminalView`, `ChatPanel`, `DiffView` and the AgentPanel `chat` and `diff` slots in `@colmena/office` (C-143 to C-146). |
+| 2026-12-22 | cursor | Branch `cursor/world-building` (#77, PR #86): world view, canvas and building in `@colmena/world` (C-106, C-107), with the spec 012 room `kind` and empty lobby id. |
 | 2026-12-22 | claude (orchestrator) | Merged spec 008 (#88), #83, #85, #89. Spec 012: rooms gain `kind` (lobby or task), because a task named `lobby` shared the lobby's id. Grok Bot queue for tonight: #47; issues #48 and #50 moved to Grok Build. |
 | 2026-12-22 | grokbuild | Branch `grokbuild/spec-ts-strings` (#48): TypeScript `'` and `"` strings end at a newline in the spec test scanner (C-58). |
 | 2026-12-22 | grokbuild | Branch `grokbuild/office-alerts-ui` (#80): `OrderTree`, `AlertsPanel` and `AlertBadge` in `@colmena/office` (C-122 to C-124). |

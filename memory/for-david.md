@@ -2,6 +2,55 @@
 
 This is the orchestrator's decision log for David. It holds only non-sensitive questions and decisions: never the contents of a security finding. Newest first. Each item has a status (**open** or **answered**), a date and the PR or issue it refers to.
 
+## Summary of 2026-12-24: MVP day (read first)
+
+David was away. Through Orca messages he asked for a usable MVP today, with no merging, and asked that the work not wait for Grok Bot. The goal was to see the work done so far. Everything below waits for David to merge.
+
+### How to try it now, without merging
+
+```powershell
+git fetch origin
+git switch claude/mvp-demo
+pnpm install --frozen-lockfile
+pnpm --filter @colmena/desktop tauri dev
+```
+
+The home screen has two buttons:
+- **Open the workspace** (feature 016): type a project folder, press `Open`, then use `New agent` to start PowerShell, Claude Code, Grok Build or OpenCode. Each agent runs in a real terminal inside the app, and the roster on the left shows whether each session is running or has ended. Agents that are not on `PATH` show a clear error.
+- **Preview the office and the 3D world (sample data)** (feature 015): the merged office and world UI, with made-up data.
+
+`claude/mvp-demo` is only for trying the app out, and it has no PR. It joins #96 and #104, which itself includes #100 and #103.
+
+### PRs waiting for David, in merge order
+
+| Order | PR | What | Review |
+| --- | --- | --- | --- |
+| 1 | #100 | Spec 016 (MVP workspace, C-174 to C-179) | reviewer: fixes applied, re-review running |
+| 2 | #103 | Core PTY manager (014-T1, C-135 to C-139), `security` label | reviewer ok at `1c5284a`, including a security pass |
+| 3 | #104 | Workspace in the app (016-T2, C-174 to C-178), stacked on #103 | reviewer ok at `e318403`, CI green |
+| 4 | #96 | Preview with sample data (015-T1) | reviewer ok at `93aa0fb`, CI green |
+| any | #97, #98, #99 | Grok Bot: ui/world tests, quick-xml 0.42 bump, ui/office helper cleanup | reviewer ok, CI green |
+
+Merge notes:
+- **#104 and #96** both edit `apps/desktop/src/App.tsx`, `package.json` and `pnpm-lock.yaml`. The second to merge needs a master merge first: keep both buttons, and regenerate the lockfile with `pnpm install`. `claude/mvp-demo` already shows the resolved result.
+- **#103** edits `core/src/lib.rs` and `core/Cargo.toml`, as #28 and #30 do. Whichever merges second rebases.
+
+### Decisions taken today
+
+- **D-11: feature 016, a temporary MVP workspace.** Agents run in in-app terminals with no contracts and no event bus, because #22, #28 and #30 still wait for Grok Bot. The work is fenced into `apps/desktop/src-tauri/src/workspace.rs` and `apps/desktop/src/workspace/`. 014 T5a replaces it later.
+- **D-12: Claude took the `ui` work.** Cursor was low on tokens, so a Claude developer wrote 016-T2, as the `ui` chain allows. OpenCode was skipped because it cannot push.
+- **D-13: our own security pass for #103.** Grok Bot was not waited for, on David's instruction. The `reviewer` subagent did a security-focused pass, and its findings are fixed: environment overlay, `.bat`/`.cmd` rejection including the trailing-dot bypass, drop order, `CREATE_SUSPENDED` on the raw path, and lock scope. A PR comment on #103 records this. Grok Bot may still review.
+- **D-14: Windows 10 1809 or later is required.** The core links `CreatePseudoConsole` directly, so it needs ConPTY. This goes into the user docs and decision 0005 later.
+
+### Still pending
+
+- **C-179, the manual check on Windows.** The orchestrator cannot click inside the webview without taking over the real mouse, so David has to run it. Start PowerShell and Claude Code, type in them, resize, stop one, remove one, close the app, and check Task Manager. Write the result on #104.
+- **Known MVP limits:**
+  - a terminal's forwarding thread lives until the session is removed;
+  - no worktrees, diff, hooks, timeline or live office yet;
+  - no folder picker (a typed path instead).
+- **Unchanged:** Q-04, Q-05, Q-02 and D-08 below.
+- **Leftover folders:** a few empty review folders (`C:\Users\david\orca\review-pty*`, `tmp-review-104b`) are locked by Windows and can be deleted later.
 ## Open
 
 ### Q-04: Colmena Security's review of the core and contracts PRs (open, 2026-12-22)
