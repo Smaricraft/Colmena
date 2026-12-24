@@ -89,7 +89,7 @@ Out of scope for this feature: worktrees, diff, hooks, the event bus, the timeli
   - Once a folder is open, the screen shows `AgentRoster` on the left and the selected session's `TerminalView` on the right.
   - **The roster** is built from `workspace_list`:
     - each session is one agent, named by its label;
-    - a running session is `working`;
+    - a running session is `running` (the roster's active group);
     - an ended session with exit code `0`, or one with `stopped_by_user`, is `idle`;
     - any other ended session (including a null exit code) is `failed`.
     - The list refreshes every second while the screen is open, and right after every command.

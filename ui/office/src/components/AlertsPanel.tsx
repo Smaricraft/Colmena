@@ -1,5 +1,5 @@
 import { alertText, type Alert } from "../model/alerts.ts";
-import { formatLocalHHMM } from "./time-format.ts";
+import { formatLocalHHMM } from "../model/time.ts";
 import "./AlertsPanel.css";
 
 export type AlertsPanelProps = {

@@ -10,7 +10,7 @@ import { layoutTimeline } from "../model/timeline.ts";
 import type { OfficeEvent, OfficeMessage } from "../model/types.ts";
 import type { RosterAgent } from "../model/roster.ts";
 import type { TimelineMark } from "../model/timeline.ts";
-import { formatLocalHHMM, formatLocalHHMMSS } from "./time-format.ts";
+import { formatLocalHHMM, formatLocalHHMMSS } from "../model/time.ts";
 import "./office.css";
 
 const ROW_HEIGHT = 28;
