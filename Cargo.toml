@@ -22,3 +22,5 @@ jsonschema = { version = "0.67", default-features = false }
 # Windows, and temporary repositories in the core's tests.
 dunce = "1"
 tempfile = "3"
+# Event bus and demo mode (spec 003). Features are chosen per crate.
+tokio = { version = "1.55", default-features = false }

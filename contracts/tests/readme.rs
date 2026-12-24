@@ -13,7 +13,12 @@ use colmena_contracts::ts_export::render_schema;
 fn c22_readme_documents_the_format() {
     let readme = std::fs::read_to_string(common::crate_dir().join("README.md")).unwrap();
 
-    for file in render_schema().unwrap() {
+    // Only the two documents have a field table; the bus wrappers are
+    // described in prose.
+    for file in render_schema().unwrap().into_iter().filter(|f| {
+        f.relative_path.as_os_str() == "event.schema.json"
+            || f.relative_path.as_os_str() == "message.schema.json"
+    }) {
         let schema: serde_json::Value = serde_json::from_str(&file.contents).unwrap();
         let mut fields: Vec<String> = schema["properties"]
             .as_object()
@@ -57,6 +62,7 @@ fn c22_readme_documents_the_format() {
         MAX_AGENT_ID.to_string(),
         MAX_LABEL.to_string(),
         "## Versioning".to_owned(),
+        "### Bus items and frames".to_owned(),
         "cargo run -p colmena-contracts --example export_ts".to_owned(),
         // Original text from spec 001.
         "Only Claude changes them. Every change needs a decision record in `docs/decisions/`."
