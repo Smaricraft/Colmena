@@ -47,6 +47,7 @@ One line per event, newest first. Only the orchestrator writes it: each worker P
 | 2026-12-21 | claude (orchestrator) | Decision 0004 (bus frames and IPC handshake contracts). |
 | 2026-12-21 | claude (orchestrator) | Spec 005 (Claude Code hooks and the local IPC channel, C-41 to C-52). |
 | 2026-12-21 | claude (orchestrator) | Spec 004 (worktree management in the core, C-33 to C-40). |
+| 2026-12-21 | claude (worker) | Branch `claude/contracts-v1` (#19): `Event` and `Message` v1 with `parse_event`/`parse_message`, generated TS and JSON Schema, fixtures, safe generator paths. C-14 to C-22 green locally; waiting for the reviewer and Grok Bot. |
 | 2026-12-21 | claude (orchestrator) | Spec 003 (event bus, UI channel, demo mode, C-23 to C-32). |
 | 2026-12-21 | claude (orchestrator) | Spec 002 (contracts v1, C-14 to C-22) and decision 0003 (event and message format v1). |
 | 2026-12-21 | claude (orchestrator) | `agents/team.yaml`: OpenCode cannot push; the orchestrator pushes its branches. |

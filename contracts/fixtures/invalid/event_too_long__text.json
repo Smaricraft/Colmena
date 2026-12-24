@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-8001-000000000001",
+  "time": "2026-12-21T10:00:00.000Z",
+  "agent": {
+    "id": "claude-1",
+    "kind": "claude_code",
+    "name": "Claude"
+  },
+  "source": "hook",
+  "kind": "tool_started",
+  "tool": "Edit",
+  "activity": "editing",
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "task": "002-T1",
+  "branch": "claude/contracts-v1",
+  "worktree": "claude-contracts-v1",
+  "criteria": [
+    "C-14",
+    "C-16"
+  ]
+}

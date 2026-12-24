@@ -1,0 +1,7 @@
+{
+  "session_id": "sess_abc",
+  "cwd": "C:/tmp/colmena-hook-test",
+  "hook_event_name": "SubagentStop",
+  "agent_id": "agent_1",
+  "agent_type": "Explore"
+}

@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-80ca-0000000000ca",
+  "time": "2026-12-21T11:01:00.000Z",
+  "from": "cursor-1",
+  "to": "claude-1",
+  "kind": "question",
+  "text": "Should the panel group events by task?",
+  "task": "005-T1"
+}

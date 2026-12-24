@@ -1,0 +1,7 @@
+{
+  "session_id": "sess_abc",
+  "cwd": "C:/work/proj",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "WebFetch",
+  "tool_input": {}
+}

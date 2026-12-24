@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-8002-000000000002",
+  "time": "2026-12-21T10:01:00.111Z",
+  "agent": {
+    "id": "claude-1",
+    "kind": "claude_code",
+    "name": "Claude"
+  },
+  "source": "hook",
+  "kind": "tool_started",
+  "tool": "Bash",
+  "activity": "running",
+  "text": "cargo test --workspace",
+  "task": "002-T1",
+  "branch": "claude/contracts-v1"
+}

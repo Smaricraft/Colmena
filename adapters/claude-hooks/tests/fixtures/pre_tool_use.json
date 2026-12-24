@@ -1,0 +1,11 @@
+{
+  "session_id": "sess_abc",
+  "cwd": "C:/tmp/colmena-hook-test",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "C:/tmp/colmena-hook-test/src/main.rs",
+    "old_string": "fn old() {}",
+    "new_string": "fn new() {}"
+  }
+}

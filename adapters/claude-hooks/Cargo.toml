@@ -1,0 +1,22 @@
+[package]
+name = "colmena-claude-hooks"
+description = "Claude Code hook mapper and colmena-hook binary."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "colmena_claude_hooks"
+path = "src/lib.rs"
+
+[[bin]]
+name = "colmena-hook"
+path = "src/main.rs"
+
+[dependencies]
+colmena-contracts = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+url = "2"
