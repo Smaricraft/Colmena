@@ -39,6 +39,7 @@ vi.mock("@colmena/office", async (importOriginal) => {
         c: (b: Uint8Array, r: boolean) => void,
         r: () => void,
       ) => () => void;
+      write: (d: string) => void;
       exited?: { code: number | null };
     }) => {
       terminalProps.current = props as unknown as Record<string, unknown>;
@@ -326,5 +327,35 @@ describe("c177", () => {
     expect(onReset).toHaveBeenCalled();
     expect(opens()).toHaveLength(2);
     expect(opens()[1].args.id).toBe("s1");
+  });
+
+  it("c177_replay_dsr_answer_dropped", async () => {
+    list = [session({ id: "s1" })];
+    await enter();
+    await openFolder();
+    fireEvent.click(await screen.findByTestId("roster-agent"));
+    await screen.findByTestId("terminal");
+    const props = terminalProps.current as unknown as {
+      subscribe: (
+        c: (b: Uint8Array, r: boolean) => void,
+        r: () => void,
+      ) => () => void;
+      write: (d: string) => void;
+    };
+    act(() => {
+      props.subscribe(vi.fn(), vi.fn());
+    });
+    const channel = calls.filter((c) => c.cmd === "term_open").at(-1)!.args
+      .onOutput as { onmessage: (d: ArrayBuffer) => void };
+    const writes = () => calls.filter((c) => c.cmd === "term_write");
+    const before = writes().length;
+    channel.onmessage(new Uint8Array([0, 27, 91, 54, 110]).buffer);
+    props.write("\x1b[12;5R");
+    expect(writes().length).toBe(before);
+    props.write("ls");
+    expect(writes().length).toBe(before + 1);
+    channel.onmessage(new Uint8Array([1, 104]).buffer);
+    props.write("\x1b[12;5R");
+    expect(writes().length).toBe(before + 2);
   });
 });

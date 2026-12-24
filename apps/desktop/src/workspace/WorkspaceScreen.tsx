@@ -13,6 +13,8 @@ import { decodeFrame } from "./frames";
 import { FOLDER_KEY, PRESETS, type PresetId, type SessionInfo } from "./types";
 
 const REFRESH_MS = 1000;
+// eslint-disable-next-line no-control-regex
+const CURSOR_REPORT = /^\x1b\[\d+;\d+R$/;
 
 const KIND: Record<PresetId, OfficeAgentKind> = {
   claude: "claude_code",
@@ -288,6 +290,10 @@ function SessionTerminal({
 }) {
   const idRef = useRef(id);
   idRef.current = id;
+  // True from a replay frame until the next live data frame. xterm answers
+  // the cursor-position queries that stay in the replay; those answers are
+  // not keystrokes and must not reach the child.
+  const replayingRef = useRef(false);
 
   const subscribe = useCallback(
     (
@@ -301,9 +307,14 @@ function SessionTerminal({
           if (cancelled) return;
           const frame = decodeFrame(raw);
           if (!frame) return;
-          if (frame.kind === "replay") onChunk(frame.bytes, true);
-          else if (frame.kind === "data") onChunk(frame.bytes, false);
-          else if (frame.kind === "overflow") {
+          if (frame.kind === "replay") {
+            replayingRef.current = true;
+            onChunk(frame.bytes, true);
+          } else if (frame.kind === "data") {
+            replayingRef.current = false;
+            onChunk(frame.bytes, false);
+          } else if (frame.kind === "overflow") {
+            replayingRef.current = false;
             onReset();
             open();
           }
@@ -320,6 +331,9 @@ function SessionTerminal({
   );
 
   const write = useCallback((data: string) => {
+    if (replayingRef.current && CURSOR_REPORT.test(data)) {
+      return;
+    }
     void invoke("term_write", { id: idRef.current, data }).catch(() => {});
   }, []);
 
