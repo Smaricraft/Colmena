@@ -110,7 +110,7 @@ Criterion ids continue from feature 003. Every criterion needs a test whose name
   - **No shell:** git runs only through `std::process::Command`, with the absolute git path and an argument array.
   - **Environment:**
     - `current_dir` is always `repo_root`;
-    - `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_CONFIG`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT` and every `GIT_CONFIG_KEY_*` and `GIT_CONFIG_VALUE_*` are removed;
+    - `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_CONFIG`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`, `GIT_EXEC_PATH` and every `GIT_CONFIG_KEY_*` and `GIT_CONFIG_VALUE_*` are removed, with names compared case-insensitively (environment names are case-insensitive on Windows);
     - `GIT_TERMINAL_PROMPT=0` is set.
   - **Base ref:** before anything else, `base_ref` is resolved with `git rev-parse --verify --end-of-options <base_ref>^{commit}`. Only the resulting 40-digit id reaches `worktree add`. A base ref that does not resolve gives `BadBaseRef`.
   - **Exact layouts:**
@@ -135,6 +135,8 @@ Criterion ids continue from feature 003. Every criterion needs a test whose name
   - Every operation returns a `WorktreeError`. The variants are `GitNotFound`, `GitTooOld`, `NotARepo`, `InvalidName`, `PathTooLong`, `AlreadyExists`, `BranchExists`, `BadBaseRef`, `Dirty`, `Locked`, `NotManaged`, `BranchNotMerged`, `Timeout`, `Io` and `Git { code: Option<i32>, stderr: String }`, where `stderr` is cut to 4 KiB.
   - Output from git that the parser does not expect is an error, never a panic.
   - Each git call is killed after 60 seconds, which is configurable, and returns `Timeout`. The lock is released.
+  - **Output limits:** git's stdout is read up to 8 MiB. Past that, git is killed and the call returns `Git { code: None, stderr }` with a message saying the output was too large. Stderr is read to the end, but only its first 64 KiB are kept, so a talkative hook never makes a call fail.
+  - Tests for the limits: `c40_output_cap_fails_clearly` and `c40_reader_stops_at_cap`. For the cleared names: `c38_cleared_vars_ignore_case` and `c38_env_mixed_case_config_is_cleared`.
   - Tests:
     - `c40_git_failure_is_typed`: the internal git runner, called with a subcommand that git rejects, returns `Git` with git's exit code and stderr;
     - `c40_garbage_porcelain_is_typed`: truncated and garbage fixtures;
