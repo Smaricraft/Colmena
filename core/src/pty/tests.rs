@@ -124,6 +124,7 @@ impl Rig {
             child: Box::new(Wait(exit_rx)),
             killer: Box::new(Kill(Mutex::new(exit.clone()))),
             process_handle: None,
+            resume: None,
         });
         let id = self.mgr.spawn(spec()).unwrap();
         (

@@ -1,7 +1,7 @@
 //! Windows-only parts: the Job Object of each session, and the ConPTY spawn
 //! used when a spec carries `raw_args` (decision 0005).
 
-use std::ffi::{c_void, OsStr, OsString};
+use std::ffi::{c_void, OsStr};
 use std::fs::File;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::FromRawHandle;
@@ -23,10 +23,10 @@ use windows_sys::Win32::System::JobObjects::{
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
     CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess,
-    InitializeProcThreadAttributeList, TerminateProcess, UpdateProcThreadAttribute,
-    WaitForSingleObject, CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, INFINITE,
-    LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
-    STARTF_USESTDHANDLES, STARTUPINFOEXW,
+    InitializeProcThreadAttributeList, ResumeThread, TerminateProcess, UpdateProcThreadAttribute,
+    WaitForSingleObject, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT,
+    EXTENDED_STARTUPINFO_PRESENT, INFINITE, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION,
+    PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, STARTF_USESTDHANDLES, STARTUPINFOEXW,
 };
 
 use super::backend::{ChildKill, ChildWait, Control, Spawned};
@@ -58,10 +58,11 @@ pub(crate) struct Job(#[allow(dead_code)] OwnedHandle);
 impl Job {
     /// Creates a job and puts the process in it.
     ///
-    /// There is a small window between the child starting and this call in
-    /// which a grandchild started at once could escape the job. Feature 014
-    /// accepts it (C-135): closing it would need `CREATE_SUSPENDED`, which
-    /// `portable-pty` does not offer.
+    /// The `raw_args` path starts the child suspended and resumes it after
+    /// this call, so no window exists there. On the `portable-pty` path the
+    /// child runs for a moment before this call, and a grandchild started at
+    /// once could escape the job. Feature 014 accepts that (C-135):
+    /// `portable-pty` cannot start a process suspended.
     pub(crate) fn attach(process: usize) -> Result<Job, PtyError> {
         // SAFETY: plain Win32 calls with valid arguments; the info struct is
         // zero-initialised, as the API documents, and fully sized.
@@ -158,21 +159,10 @@ fn pipe() -> Result<(OwnedHandle, OwnedHandle), PtyError> {
     Ok((OwnedHandle(read), OwnedHandle(write)))
 }
 
-/// The environment block: the inherited environment plus `spec.env`, with a
-/// key compared without case (as Windows does), sorted as CreateProcess wants.
+/// The environment block, from the one builder both spawn paths share.
 fn environment_block(spec: &PtySpec) -> Vec<u16> {
-    let mut vars: Vec<(String, OsString, OsString)> = Vec::new();
-    let all = std::env::vars_os().chain(spec.env.iter().cloned());
-    for (key, value) in all {
-        let upper = key.to_string_lossy().to_uppercase();
-        match vars.iter_mut().find(|(u, _, _)| *u == upper) {
-            Some(slot) => *slot = (upper, key, value),
-            None => vars.push((upper, key, value)),
-        }
-    }
-    vars.sort_by(|a, b| a.0.cmp(&b.0));
     let mut block = Vec::new();
-    for (_, key, value) in vars {
+    for (key, value) in super::backend::merged_env(spec) {
         block.extend(key.encode_wide());
         block.push(b'=' as u16);
         block.extend(value.encode_wide());
@@ -196,9 +186,10 @@ fn quoted_program(program: &OsStr) -> Vec<u16> {
 }
 
 /// Starts `spec.program` on a new ConPTY with `spec.raw_args` appended to the
-/// command line as is (C-135).
+/// command line as is (C-135). The process starts suspended: the manager puts
+/// it in its Job Object and then calls `resume`, so no grandchild can start
+/// before the job holds it.
 pub(super) fn spawn_raw(spec: &PtySpec) -> Result<Spawned, PtyError> {
-    let raw = spec.raw_args.as_deref().unwrap_or_default();
     let (in_read, in_write) = pipe()?;
     let (out_read, out_write) = pipe()?;
 
@@ -223,12 +214,53 @@ pub(super) fn spawn_raw(spec: &PtySpec) -> Result<Spawned, PtyError> {
     drop(in_read);
     drop(out_write);
 
-    // SAFETY: the usual two-step attribute list setup. The buffer outlives
-    // the `CreateProcessW` call and is deleted after it.
-    let process = unsafe {
+    let (process, thread) = match start_process(spec, hpc) {
+        Ok(started) => started,
+        Err(e) => {
+            // Close our ends of the pipes before the console: closing a
+            // pseudoconsole nobody reads from can hang (C-138).
+            drop(out_read);
+            drop(in_write);
+            drop(console);
+            return Err(e);
+        }
+    };
+
+    let handle = process.0 .0 as usize;
+    // SAFETY: both handles are ours and now owned by the `File`s.
+    let (reader, writer) = unsafe {
+        let r = File::from_raw_handle(out_read.0 as _);
+        let w = File::from_raw_handle(in_write.0 as _);
+        mem::forget(out_read);
+        mem::forget(in_write);
+        (r, w)
+    };
+    Ok(Spawned {
+        reader: Box::new(reader),
+        writer: Box::new(writer),
+        control: Box::new(console),
+        child: Box::new(process.clone()),
+        killer: Box::new(process),
+        process_handle: Some(handle),
+        resume: Some(Box::new(move || {
+            let thread = thread;
+            // SAFETY: the thread handle is live until this closure drops it.
+            unsafe { ResumeThread(thread.0) };
+        })),
+    })
+}
+
+/// `CreateProcessW` on the pseudoconsole, suspended. Returns the process and
+/// its main thread.
+fn start_process(spec: &PtySpec, hpc: HPCON) -> Result<(Arc<Process>, OwnedHandle), PtyError> {
+    let raw = spec.raw_args.as_deref().unwrap_or_default();
+    // SAFETY: the usual two-step attribute list setup. The buffer (`u64`, so
+    // it is aligned for the list) outlives the `CreateProcessW` call and the
+    // list is deleted after it.
+    unsafe {
         let mut size = 0usize;
         InitializeProcThreadAttributeList(ptr::null_mut(), 1, 0, &mut size);
-        let mut storage = vec![0u8; size];
+        let mut storage = vec![0u64; size.div_ceil(8)];
         let list = storage.as_mut_ptr() as LPPROC_THREAD_ATTRIBUTE_LIST;
         if InitializeProcThreadAttributeList(list, 1, 0, &mut size) == 0 {
             return Err(spawn_err("attribute list", GetLastError()));
@@ -274,7 +306,7 @@ pub(super) fn spawn_raw(spec: &PtySpec) -> Result<Spawned, PtyError> {
             ptr::null(),
             ptr::null(),
             0,
-            EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
+            EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED,
             env.as_ptr() as *const c_void,
             cwd.as_ptr(),
             &si.StartupInfo,
@@ -285,25 +317,9 @@ pub(super) fn spawn_raw(spec: &PtySpec) -> Result<Spawned, PtyError> {
         if ok == 0 {
             return Err(spawn_err("CreateProcessW", err));
         }
-        drop(OwnedHandle(pi.hThread));
-        Arc::new(Process(OwnedHandle(pi.hProcess)))
-    };
-
-    let handle = process.0 .0 as usize;
-    // SAFETY: both handles are ours and now owned by the `File`s.
-    let (reader, writer) = unsafe {
-        let r = File::from_raw_handle(out_read.0 as _);
-        let w = File::from_raw_handle(in_write.0 as _);
-        mem::forget(out_read);
-        mem::forget(in_write);
-        (r, w)
-    };
-    Ok(Spawned {
-        reader: Box::new(reader),
-        writer: Box::new(writer),
-        control: Box::new(console),
-        child: Box::new(process.clone()),
-        killer: Box::new(process),
-        process_handle: Some(handle),
-    })
+        Ok((
+            Arc::new(Process(OwnedHandle(pi.hProcess))),
+            OwnedHandle(pi.hThread),
+        ))
+    }
 }

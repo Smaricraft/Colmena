@@ -195,6 +195,51 @@ fn c135_spec_validation() {
     }
 }
 
+/// `spec.env` overrides a variable the app itself has, on the `portable-pty`
+/// path and, on Windows, on the `raw_args` path.
+#[test]
+fn c135_env_overrides_inherited() {
+    // SAFETY: only this test touches this variable, and it is set before any
+    // session of this test starts.
+    unsafe { std::env::set_var("COLMENA_INHERITED_VAR", "from the app") };
+    let mgr = PtyManager::new();
+    let mut s = spec(&["info", "COLMENA_INHERITED_VAR"]);
+    let id = mgr.spawn(s.clone()).unwrap();
+    let sub = mgr.subscribe(id).unwrap();
+    read_until(&mgr, id, &sub, "VAR=[from the app]");
+    s.env = vec![("COLMENA_INHERITED_VAR".into(), "from the spec".into())];
+    let id = mgr.spawn(s).unwrap();
+    let sub = mgr.subscribe(id).unwrap();
+    read_until(&mgr, id, &sub, "VAR=[from the spec]");
+
+    #[cfg(windows)]
+    {
+        let system = std::env::var_os("SystemRoot").unwrap();
+        let mut s = spec(&[]);
+        s.program = Path::new(&system).join("System32").join("cmd.exe");
+        s.raw_args = Some("/d /s /c \"echo VAR=[%COLMENA_INHERITED_VAR%]\"".into());
+        // The name differs in case on purpose: Windows compares keys without it.
+        s.env = vec![("colmena_inherited_var".into(), "raw spec".into())];
+        let id = mgr.spawn(s).unwrap();
+        let sub = mgr.subscribe(id).unwrap();
+        read_until(&mgr, id, &sub, "VAR=[raw spec]");
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn c135_batch_files_rejected() {
+    let dir = temp_dir("batch");
+    let mgr = PtyManager::new();
+    for name in ["a.bat", "b.CMD", "c.Bat"] {
+        let path = dir.join(name);
+        std::fs::write(&path, "@echo off\r\n").unwrap();
+        let mut s = spec(&[]);
+        s.program = path;
+        assert_eq!(mgr.spawn(s), Err(PtyError::BadProgram), "{name}");
+    }
+}
+
 #[test]
 fn c135_env_and_cwd() {
     let dir = temp_dir("envcwd").join("work dir");
