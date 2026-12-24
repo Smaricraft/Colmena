@@ -470,7 +470,7 @@ fn c60_finds_this_repo_tests() {
     let c04 = only_named(&report.tests, "c04_generated_ts_is_up_to_date");
     assert_eq!(c04.kind, TestKind::Rust);
     assert_eq!(c04.file, "contracts/tests/generated_ts.rs");
-    assert_eq!(c04.criteria, ids(&["C-04"]));
+    assert_eq!(c04.criteria, ids(&["C-04", "C-18"]));
     assert!(!c04.ignored);
     assert_eq!(
         c04.line,
