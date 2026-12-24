@@ -43,7 +43,7 @@ Full profiles: `docs/specs/users/profiles.md`. User stories: `docs/specs/users/s
 
 ## Features (one spec per feature in `docs/specs/`)
 
-In build order. Specs so far: `001` to `015`; the rest are written as each one starts.
+In build order. Specs so far: `001` to `016`; the rest are written as each one starts.
 
 | Id | Feature | Spec | Stories |
 | --- | --- | --- | --- |
@@ -62,6 +62,7 @@ In build order. Specs so far: `001` to `015`; the rest are written as each one s
 | 013 | First-run assistant and reversible project connection | `docs/specs/013-first-run/` | US-15 |
 | 014 | In-app terminal, agent chat and diff in the Agent panel | `docs/specs/014-terminal-chat-diff/` | US-04 |
 | 015 | Preview with sample data (temporary) | `docs/specs/015-preview/` | — |
+| 016 | MVP workspace: agents in in-app terminals (temporary) | `docs/specs/016-mvp-workspace/` | US-03, US-04 |
 
 ## How we will know it works
 
