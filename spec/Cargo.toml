@@ -9,4 +9,4 @@ publish = false
 
 [dependencies]
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
-quick-xml = "0.37"
+quick-xml = "0.42"
