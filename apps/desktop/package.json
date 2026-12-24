@@ -11,18 +11,25 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@colmena/office": "workspace:*",
+    "@colmena/world": "workspace:*",
+    "@react-three/drei": "^10.0.0",
+    "@react-three/fiber": "^9.1.1",
     "@tauri-apps/api": "^2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.28.0",
     "@tauri-apps/cli": "^2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22.15.29",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
+    "@types/three": "^0.171.0",
     "@vitejs/plugin-react": "^6.0.2",
     "eslint": "^9.28.0",
     "eslint-plugin-react-hooks": "^5.2.0",
