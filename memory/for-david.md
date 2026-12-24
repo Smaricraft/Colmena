@@ -25,7 +25,7 @@ The home screen has two buttons:
 
 | Order | PR | What | Review |
 | --- | --- | --- | --- |
-| 1 | #100 | Spec 016 (MVP workspace, C-174 to C-179) | reviewer: fixes applied, re-review running |
+| 1 | #100 | Spec 016 (MVP workspace, C-174 to C-179) | reviewer ok at `2ae7d9e` |
 | 2 | #103 | Core PTY manager (014-T1, C-135 to C-139), `security` label | reviewer ok at `1c5284a`, including a security pass |
 | 3 | #104 | Workspace in the app (016-T2, C-174 to C-178), stacked on #103 | reviewer ok at `e318403`, CI green |
 | 4 | #96 | Preview with sample data (015-T1) | reviewer ok at `93aa0fb`, CI green |
