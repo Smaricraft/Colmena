@@ -257,9 +257,8 @@ impl Session {
                 .map_err(|_| super::PtyError::Ended),
             None => Err(super::PtyError::Ended),
         };
-        if self.writer_closed.load(Ordering::Acquire) {
-            *w = None;
-        }
+        drop(w);
+        self.drop_writer_if_closed();
         result
     }
 
@@ -269,21 +268,30 @@ impl Session {
     fn write_replies(&self, count: usize) -> bool {
         let mut w = lock(&self.writer);
         let ok = match w.as_mut() {
-            Some(w) => (0..count).all(|_| w.write_all(DSR_REPLY).and_then(|()| w.flush()).is_ok()),
+            Some(w) => (0..count.min(MAX_REPLIES))
+                .all(|_| w.write_all(DSR_REPLY).and_then(|()| w.flush()).is_ok()),
             None => false,
         };
-        if self.writer_closed.load(Ordering::Acquire) {
-            *w = None;
-        }
+        drop(w);
+        self.drop_writer_if_closed();
         ok
+    }
+
+    /// Called after a holder of the writer's lock lets go. `close_writer` may
+    /// have set the flag and missed the lock in between, so look again: if
+    /// somebody else holds it now, that holder does the same when it lets go.
+    fn drop_writer_if_closed(&self) {
+        if self.writer_closed.load(Ordering::Acquire) {
+            if let Ok(mut w) = self.writer.try_lock() {
+                *w = None;
+            }
+        }
     }
 
     /// Drops the writer without ever waiting for a write that is stuck.
     pub(crate) fn close_writer(&self) {
         self.writer_closed.store(true, Ordering::Release);
-        if let Ok(mut w) = self.writer.try_lock() {
-            *w = None;
-        }
+        self.drop_writer_if_closed();
     }
 
     pub(crate) fn resize(&self, cols: u16, rows: u16) {
@@ -411,10 +419,12 @@ pub(crate) enum Msg {
     Exit(Option<i32>),
 }
 
-/// The cursor position reply sent while nobody watches the session.
 /// How many reply batches may wait for the reply thread; more are dropped.
 const REPLY_QUEUE: usize = 4;
+/// Most replies written for one batch of queries.
+const MAX_REPLIES: usize = 8;
 
+/// The cursor position reply sent while nobody watches the session.
 const DSR_REPLY: &[u8] = b"\x1b[1;1R";
 
 pub(crate) fn start_threads(
