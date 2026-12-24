@@ -1,5 +1,6 @@
-import { isOverdue, type OrderNode } from "./orders.ts";
+import { isOverdue, nearestOrderAncestor, type OrderNode } from "./orders.ts";
 import type { SpecLight } from "./spec.ts";
+import { formatLocalHHMM } from "./time.ts";
 
 export type AlertSettings = {
   overdueMinutes: number;
@@ -55,15 +56,6 @@ function sortedAgents(from: string, to: string): string[] {
   return [from, to].sort(compareCodeUnits);
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function localHm(ms: number): string {
-  const date = new Date(ms);
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-}
-
 type FlatNode = {
   node: OrderNode;
   parentId?: string;
@@ -93,30 +85,6 @@ function flattenTree(tree: readonly OrderNode[]): {
     walk(root, undefined);
   }
   return { nodes, byId, parentOf };
-}
-
-function nearestOrderAncestor(
-  node: OrderNode,
-  byId: Map<string, OrderNode>,
-  parentOf: Map<string, string>,
-): OrderNode | undefined {
-  let current = parentOf.get(node.message.id);
-  const seen = new Set<string>();
-  while (current !== undefined) {
-    if (seen.has(current)) {
-      break;
-    }
-    seen.add(current);
-    const parent = byId.get(current);
-    if (!parent) {
-      break;
-    }
-    if (parent.message.kind === "order") {
-      return parent;
-    }
-    current = parentOf.get(current);
-  }
-  return undefined;
 }
 
 export function worstLight(lights: SpecLight[]): SpecLight {
@@ -340,7 +308,7 @@ function proofAlerts(
         " delivered without proof: ",
         formatFailingIds(failing),
         " not green as of the report at ",
-        localHm(lights.takenAt),
+        formatLocalHHMM(lights.takenAt),
         ".",
       ],
     };

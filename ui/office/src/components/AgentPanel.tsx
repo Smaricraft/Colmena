@@ -7,7 +7,7 @@ import {
 } from "react";
 import { activityLabel, agentKindLabel } from "../model/labels.ts";
 import type { RosterAgent } from "../model/roster.ts";
-import { parseTime } from "../model/time.ts";
+import { formatLocalHHMMSS, parseTime } from "../model/time.ts";
 import type { OfficeEvent, OfficeEventKind } from "../model/types.ts";
 import "./office.css";
 import "./AgentPanel.css";
@@ -53,15 +53,6 @@ function eventKindLabel(kind: OfficeEventKind | string): string {
     return EVENT_KIND_LABELS[kind as OfficeEventKind];
   }
   return kind;
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function localHms(ms: number): string {
-  const date = new Date(ms);
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
 }
 
 function matchesFilter(event: OfficeEvent, filter: ActivityFilter): boolean {
@@ -308,7 +299,7 @@ export function AgentPanel({
                   data-kind={event.kind}
                 >
                   <span className="colmena-office-activity-time">
-                    {localHms(time)}
+                    {formatLocalHHMMSS(time)}
                   </span>
                   <span className="colmena-office-activity-kind">
                     {kindLabel}
