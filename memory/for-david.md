@@ -39,7 +39,7 @@ Merge notes:
 
 - **D-11: feature 016, a temporary MVP workspace.** Agents run in in-app terminals with no contracts and no event bus, because #22, #28 and #30 still wait for Grok Bot. The work is fenced into `apps/desktop/src-tauri/src/workspace.rs` and `apps/desktop/src/workspace/`. 014 T5a replaces it later.
 - **D-12: Claude took the `ui` work.** Cursor was low on tokens, so a Claude developer wrote 016-T2, as the `ui` chain allows. OpenCode was skipped because it cannot push.
-- **D-13: our own security pass for #103.** Grok Bot was not waited for, on David's instruction. The `reviewer` subagent did a security-focused pass, and its findings are fixed: environment overlay, `.bat`/`.cmd` rejection including the trailing-dot bypass, drop order, `CREATE_SUSPENDED` on the raw path, and lock scope. A PR comment on #103 records this. Grok Bot may still review.
+- **D-13: our own security pass for #103.** Grok Bot was not waited for, on David's instruction. The `reviewer` subagent did a security-focused pass, and the findings were fixed at `1c5284a`. A PR comment on #103 records this. Grok Bot may still review.
 - **D-14: Windows 10 1809 or later is required.** The core links `CreatePseudoConsole` directly, so it needs ConPTY. This goes into the user docs and decision 0005 later.
 
 ### Still pending
@@ -51,6 +51,7 @@ Merge notes:
   - no folder picker (a typed path instead).
 - **Unchanged:** Q-04, Q-05, Q-02 and D-08 below.
 - **Leftover folders:** a few empty review folders (`C:\Users\david\orca\review-pty*`, `tmp-review-104b`) are locked by Windows and can be deleted later.
+
 ## Open
 
 ### Q-04: Colmena Security's review of the core and contracts PRs (open, 2026-12-22)
