@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-8005-000000000005",
+  "time": "2026-12-21T10:04:00.444Z",
+  "agent": {
+    "id": "claude-1",
+    "kind": "claude_code",
+    "name": "Claude"
+  },
+  "source": "mcp",
+  "kind": "message",
+  "activity": "delegating",
+  "text": "Sent an order to cursor-1",
+  "criteria": [
+    "C-18"
+  ],
+  "message": "019b4a3e-8c00-7a10-8064-000000000064"
+}

@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "time": "2026-12-21T10:00:00.000Z",
+  "agent": {
+    "id": "claude-1",
+    "kind": "claude_code",
+    "name": "Claude"
+  },
+  "source": "hook",
+  "kind": "tool_started",
+  "tool": "Edit",
+  "activity": "editing",
+  "text": "Editing contracts/src/event.rs",
+  "task": "002-T1",
+  "branch": "claude/contracts-v1",
+  "worktree": "claude-contracts-v1",
+  "criteria": [
+    "C-14",
+    "C-16"
+  ]
+}

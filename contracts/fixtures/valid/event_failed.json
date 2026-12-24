@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-8007-000000000007",
+  "time": "2026-12-21T10:06:00.666Z",
+  "agent": {
+    "id": "claude-1-sub-1",
+    "kind": "claude_code",
+    "name": "Claude (subagent)"
+  },
+  "parent_agent": "claude-1",
+  "source": "core",
+  "kind": "error",
+  "activity": "failed",
+  "text": "cargo test failed: 2 tests"
+}

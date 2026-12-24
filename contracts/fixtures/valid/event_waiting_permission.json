@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "019b4a3e-8c00-7a10-8006-000000000006",
+  "time": "2026-12-21T10:05:00.555Z",
+  "agent": {
+    "id": "claude-1",
+    "kind": "claude_code",
+    "name": "Claude"
+  },
+  "source": "hook",
+  "kind": "permission_requested",
+  "tool": "Bash",
+  "activity": "waiting_permission",
+  "text": "Wants to run git push"
+}

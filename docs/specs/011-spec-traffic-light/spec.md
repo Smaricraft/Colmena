@@ -186,7 +186,7 @@ pub fn link(criteria: &[String], tests: &[TestRef]) -> LinkReport;
   - **`unknown`:** one `UnknownRef` per test and per cited id that is not in `criteria`.
   - Tests:
     - `c60_link_report`;
-    - `c60_finds_this_repo_tests`: scanning this repository's root, found as in C-56, finds `c04_generated_ts_is_up_to_date`, `c08_capabilities_minimal` and `c10_smoke` (a `describe` in `tests/e2e/test/specs/c10_smoke.spec.ts`), each with its criterion.
+    - `c60_finds_this_repo_tests`: scanning this repository's root, found as in C-56, finds `c04_generated_ts_is_up_to_date`, `c08_capabilities_minimal` and `c10_smoke` (a `describe` in `tests/e2e/test/specs/c10_smoke.spec.ts`), each with its criterion (`c04_generated_ts_is_up_to_date` links C-04 and C-18, see spec 002).
 
 ### T3: test results and the traffic light (`spec/src/results.rs`)
 
