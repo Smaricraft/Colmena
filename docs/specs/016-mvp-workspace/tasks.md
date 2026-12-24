@@ -2,8 +2,8 @@
 
 | Task (issue) | Primary agent (chain) | Branch | Folders | Criteria | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T1. Terminals in the core (this is 014 T1) | Claude (`critical_code`) | `claude/core-pty` | `core/` (new `pty` module), `Cargo.lock` | C-135 to C-139 | — |
-| T2. Workspace in the app | Claude developer (`ui` fallback: Cursor is low on tokens on 2026-12-24) | `claude/mvp-workspace`, stacked on `claude/core-pty` | `apps/desktop/` | C-174 to C-178 | T1 |
+| T1. Terminals in the core (this is 014 T1) (#101) | Claude (`critical_code`) | `claude/core-pty` | `core/` (new `pty` module), `Cargo.lock` | C-135 to C-139 | — |
+| T2. Workspace in the app (#102) | Claude developer (`ui` fallback: Cursor is low on tokens on 2026-12-24, and OpenCode, next in the chain, cannot push and needs the orchestrator for every step) | `claude/mvp-workspace`, stacked on `claude/core-pty` | `apps/desktop/` | C-174 to C-178 | T1 |
 | T3. Optional new worktree per agent | Claude (`critical_code` for the core part) | later | `apps/desktop/` | to be written | #30, T2 |
 
 ## Notes
