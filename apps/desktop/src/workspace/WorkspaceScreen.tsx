@@ -108,6 +108,12 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
   };
 
   const selected = sessions.find((s) => s.id === selectedId);
+  const selectedState = selected?.state;
+
+  useEffect(() => {
+    // A pending "Confirm remove" is void once the selection or its state changes.
+    setConfirming(false);
+  }, [selectedId, selectedState]);
 
   const stop = async () => {
     if (!selected) return;

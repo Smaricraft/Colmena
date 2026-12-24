@@ -499,18 +499,24 @@ impl WorkspaceState {
 
     pub fn stop(&self, id: &str) -> Result<(), String> {
         let pty_id = self.known(id)?;
-        self.mgr.kill(pty_id).map_err(map_io)?;
-        let mut g = lock(&self.inner);
-        let running = g.rt.get(id).is_some_and(|r| r.ended.is_none());
-        if running {
-            g.reg.mark_stopped(id);
+        {
+            // Mark first, while the session still runs: once `kill` ends it,
+            // the watcher can record the end before we get the lock back.
+            let mut g = lock(&self.inner);
+            let running = g.rt.get(id).is_some_and(|r| r.ended.is_none());
+            if running {
+                g.reg.mark_stopped(id);
+            }
         }
-        Ok(())
+        self.mgr.kill(pty_id).map_err(map_io)
     }
 
     pub fn remove(&self, id: &str) -> Result<(), String> {
         let pty_id = self.known(id)?;
-        let _ = self.mgr.remove(pty_id);
+        match self.mgr.remove(pty_id) {
+            Ok(()) | Err(PtyError::UnknownSession) => {}
+            Err(e) => return Err(map_io(e)),
+        }
         let mut g = lock(&self.inner);
         if let Some(c) = g.rt.remove(id).and_then(|r| r.cancel) {
             c.store(true, Ordering::Release);
@@ -802,8 +808,6 @@ mod tests {
             None,
             Path::new("C:\\Windows\\System32"),
         );
-        // `&` is not a legal character in some file systems; only assert when
-        // the folder could be created.
         assert_eq!(err.unwrap_err(), "Unsafe program path");
     }
 
@@ -1033,6 +1037,27 @@ mod tests {
             let list = state.list();
             assert_eq!(list.len(), 1);
             assert!(list[0].stopped_by_user);
+            state.shutdown();
+        }
+
+        #[test]
+        fn c176_stop_marks_before_fast_exit() {
+            let state = WorkspaceState::new();
+            let f = opened(&state);
+            for _ in 0..10 {
+                let info = state
+                    .start_with_plan(&f, Preset::Shell, running_plan())
+                    .unwrap();
+                state.stop(&info.id).unwrap();
+                wait_until("ended", || {
+                    state
+                        .list()
+                        .iter()
+                        .any(|s| s.id == info.id && s.state == "exited")
+                });
+                let s = state.list().into_iter().find(|s| s.id == info.id).unwrap();
+                assert!(s.stopped_by_user, "a stopped session must not look failed");
+            }
             state.shutdown();
         }
 
