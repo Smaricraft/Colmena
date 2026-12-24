@@ -6,12 +6,12 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { PreviewOfficeTab } from "./PreviewOfficeTab.tsx";
-import { SAMPLE_FIRST_AGENT_ID } from "./sample-office.ts";
+import { PreviewOfficeTab } from "./PreviewOfficeTab";
+import { SAMPLE_FIRST_AGENT_ID } from "./sample-office";
 import "./preview.css";
 
 const PreviewWorldTab = lazy(() =>
-  import("./PreviewWorldTab.tsx").then((module) => ({
+  import("./PreviewWorldTab").then((module) => ({
     default: module.PreviewWorldTab,
   })),
 );

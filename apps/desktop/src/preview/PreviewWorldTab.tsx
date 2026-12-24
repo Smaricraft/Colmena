@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { makeSampleWorld, WorldView } from "@colmena/world";
 
 export type PreviewWorldTabProps = {
@@ -11,8 +12,9 @@ export function PreviewWorldTab({
   onSelect,
   onOpenInOffice,
 }: PreviewWorldTabProps) {
-  const now = Date.now();
-  const { agents, messages } = makeSampleWorld(12, now);
+  const [{ agents, messages }] = useState(() =>
+    makeSampleWorld(12, Date.now()),
+  );
 
   return (
     <WorldView

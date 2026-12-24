@@ -1,8 +1,8 @@
-import "./vitest-world-mock.tsx";
+import "./vitest-world-mock";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import App from "../App.tsx";
+import App from "../App";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(() =>

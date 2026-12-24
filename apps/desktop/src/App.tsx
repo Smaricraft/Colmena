@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { AppInfo } from "@colmena/contracts/AppInfo";
-import { PreviewApp } from "./preview/PreviewApp.tsx";
+import { PreviewApp } from "./preview/PreviewApp";
 import "./preview/preview.css";
 
 function readPreviewFromUrl(): boolean {

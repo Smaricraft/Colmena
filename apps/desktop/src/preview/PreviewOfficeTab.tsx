@@ -23,7 +23,7 @@ import {
   SAMPLE_SPEC_REPORT,
   SAMPLE_UNTRACKED,
   sampleAgentName,
-} from "./sample-office.ts";
+} from "./sample-office";
 
 export type PreviewOfficeTabProps = {
   selectedId?: string;

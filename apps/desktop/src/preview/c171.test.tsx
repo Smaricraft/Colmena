@@ -1,13 +1,13 @@
-import "./vitest-world-mock.tsx";
+import "./vitest-world-mock";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PreviewApp } from "./PreviewApp";
+import { sampleAgentName } from "./sample-office";
 
 afterEach(() => {
   cleanup();
 });
-import { PreviewApp } from "./PreviewApp.tsx";
-import { sampleAgentName } from "./sample-office.ts";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -44,17 +44,29 @@ describe("c171_office_renders_sample", () => {
 });
 
 describe("c171_select_agent_opens_panel", () => {
-  it("selects an agent from the roster into AgentPanel", async () => {
+  it("selects an agent from the roster, timeline, and alerts into AgentPanel", async () => {
     const user = userEvent.setup();
     render(<PreviewApp onExit={() => {}} />);
 
-    const alice = screen
+    const aliceRoster = screen
       .getAllByTestId("roster-agent")
       .find((node) => node.getAttribute("data-agent-id") === "alice");
-    expect(alice).toBeTruthy();
-    await user.click(alice!);
+    expect(aliceRoster).toBeTruthy();
+    await user.click(aliceRoster!);
+    expect(within(screen.getByTestId("agent-header")).getByText("Alice")).toBeInTheDocument();
 
-    const header = screen.getByTestId("agent-header");
-    expect(within(header).getByText("Alice")).toBeInTheDocument();
+    const timeline = screen.getByTestId("timeline");
+    const marks = within(timeline).getAllByTestId("timeline-mark");
+    const evtForBob = marks.find(
+      (node) => node.getAttribute("data-event-id") === "evt-37",
+    );
+    expect(evtForBob).toBeTruthy();
+    await user.click(evtForBob!);
+    expect(within(screen.getByTestId("agent-header")).getByText("Bob")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Go to Alice" }),
+    );
+    expect(within(screen.getByTestId("agent-header")).getByText("Alice")).toBeInTheDocument();
   });
 });
