@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { WorldView } from "../src/components/WorldView.tsx";
@@ -171,5 +171,67 @@ describe("c106_no_flights_when_reduced", () => {
 
     const last = flightsPassed.at(-1);
     expect(last).toEqual([]);
+  });
+});
+
+describe("c106_selected_card", () => {
+  afterEach(() => {
+    hasWebGLMock.mockReturnValue(false);
+    resetWebGLCacheForTests();
+  });
+
+  it("shows WorldCard for the selected agent with and without WebGL", () => {
+    const onSelect = vi.fn();
+    const onOpenInOffice = vi.fn();
+    const props = {
+      ...baseProps,
+      selectedId: "a1",
+      criteria: { a1: ["C-106"] },
+      onSelect,
+      onOpenInOffice,
+    };
+
+    hasWebGLMock.mockReturnValue(false);
+    const { rerender } = render(<WorldView {...props} />);
+    expect(screen.getByTestId("world-card")).toBeInTheDocument();
+    expect(screen.getByText("C-106")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open in office" }));
+    expect(onOpenInOffice).toHaveBeenCalledWith("a1");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onSelect).toHaveBeenCalledWith(undefined);
+
+    hasWebGLMock.mockReturnValue(true);
+    rerender(<WorldView {...props} />);
+    expect(screen.getByTestId("world-card")).toBeInTheDocument();
+    expect(screen.getByTestId("world-canvas")).toBeInTheDocument();
+  });
+
+  it("hides WorldCard when selectedId is missing or unknown", () => {
+    hasWebGLMock.mockReturnValue(false);
+    const { rerender } = render(<WorldView {...baseProps} />);
+    expect(screen.queryByTestId("world-card")).not.toBeInTheDocument();
+
+    rerender(<WorldView {...baseProps} selectedId="missing" />);
+    expect(screen.queryByTestId("world-card")).not.toBeInTheDocument();
+  });
+});
+
+describe("c106_debug_fps", () => {
+  afterEach(() => {
+    hasWebGLMock.mockReturnValue(false);
+    resetWebGLCacheForTests();
+  });
+
+  it("shows world-fps only when debug is on and WebGL is available", () => {
+    hasWebGLMock.mockReturnValue(true);
+    const { rerender } = render(<WorldView {...baseProps} debug />);
+    expect(screen.getByTestId("world-fps")).toHaveTextContent(/fps/);
+
+    rerender(<WorldView {...baseProps} />);
+    expect(screen.queryByTestId("world-fps")).not.toBeInTheDocument();
+
+    hasWebGLMock.mockReturnValue(false);
+    rerender(<WorldView {...baseProps} debug />);
+    expect(screen.queryByTestId("world-fps")).not.toBeInTheDocument();
   });
 });
