@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-workspace-remove"
+description = "Allows calling the workspace_remove command"
+commands.allow = ["workspace_remove"]

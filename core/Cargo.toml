@@ -12,6 +12,19 @@ colmena-contracts = { workspace = true }
 # `sync`: the broadcast channel of the event bus. `rt` and `time`: the demo
 # agents' task, spawned on a runtime the caller owns (spec 003).
 tokio = { workspace = true, features = ["sync", "rt", "time"] }
+getrandom = "0.4.4"
+log = "0.4.35"
+portable-pty = "0.9"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["sync", "rt", "rt-multi-thread", "time", "macros"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }

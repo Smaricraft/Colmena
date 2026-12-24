@@ -1,0 +1,73 @@
+.colmena-world-agent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  min-width: 14rem;
+  max-width: 22rem;
+  border-inline-end: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.colmena-world-agent-list-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.colmena-world-agent-list-empty {
+  margin: 0;
+  color: #4b5563;
+}
+
+.colmena-world-agent-room-label {
+  margin: 0 0 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.colmena-world-agent-room-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.colmena-world-agent-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  text-align: start;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.colmena-world-agent-button[aria-pressed="true"] {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.colmena-world-agent-name {
+  font-weight: 600;
+}
+
+.colmena-world-agent-activity {
+  color: #4b5563;
+  font-size: 0.875rem;
+}
+
+.colmena-world-agent-marker {
+  font-size: 0.8125rem;
+  color: #b45309;
+}
+
+.colmena-world-last-message {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: #1f2937;
+}

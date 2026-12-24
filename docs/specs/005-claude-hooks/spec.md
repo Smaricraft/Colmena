@@ -43,7 +43,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
   - **Overrides:** the `COLMENA_PIPE` environment variable and the `name` argument both override the default. They must be a valid `PipeName`; an invalid value gives `InvalidPipeName`.
   - **Pipe security:**
     - the first instance is created with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so a second server on the same name gets `AlreadyRunning`. Later instances are created without it;
-    - every instance uses `PIPE_REJECT_REMOTE_CLIENTS`, `max_instances` 65 (64 connections plus the listening instance), and a DACL that grants access only to the current user's SID.
+    - every instance uses `PIPE_REJECT_REMOTE_CLIENTS`, `max_instances` 97 (feature 008, C-156: 64 hook connections, 16 switchboard requests, and slack for connections still in their handshake), and a DACL that grants access only to the current user's SID.
   - **Stopping:** `stop()`, or dropping the server, closes every instance. A new server can then start on the same name.
   - **Other systems:** non-Windows builds compile, and `start` returns `Unsupported`.
   - Tests:
@@ -65,18 +65,18 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `c43_client_respects_deadline`, against a server that accepts but never reads;
     - `c43_client_sends_to_real_server`.
 
-- **C-44: Protocol.** Each connection speaks JSON Lines. The server reads with a bounded buffer: a line over 64 KiB is detected while reading, never after the whole line has been allocated, and it closes the connection.
+- **C-44: Protocol.** (Feature 008 amends this: C-156 for `mcp` connections and for `max_instances` in C-42, and C-155 adds a request and response `call` to the C-43 client.) Each connection speaks JSON Lines. The server reads with a bounded buffer: a line over 64 KiB is detected while reading, never after the whole line has been allocated, and it closes the connection.
   - **Handshake:** the first line must be an `IpcHello`, complete within 1 second, or the connection is closed.
     - A different major version gets `IpcWelcome { ok: false, reason }`, then the connection is closed.
     - An `unknown` client gets the same answer: `ok: false`, then the connection is closed.
     - Otherwise the server answers `IpcWelcome { ok: true }`. If writing the welcome fails, for example because the hook has already closed the pipe, the error is ignored and the lines already received are still processed. Pipelined lines are allowed.
   - **Events:** every later line goes through `parse_event`.
-    - A `hook` client may only publish events with `source: hook`, and an `mcp` client only `source: mcp`. Feature 008 adds messages for MCP.
+    - A `hook` client may only publish events with `source: hook`, and an `mcp` client publishes nothing directly: feature 008 (C-156) gives it one switchboard request per connection instead.
     - A valid event with the allowed source is published on the bus. Any other line is dropped, counted and logged at debug level, and the connection stays open.
   - **Limits:**
     - each complete line has a 5-second deadline, counted from the end of the previous line, so a client that trickles bytes slowly is still closed;
     - each connection may send at most 1,000 events;
-    - at most 64 connections may be open at once. A 65th client gets `ERROR_PIPE_BUSY`; it fails or waits until its own deadline.
+    - at most 64 hook connections may be open at once, counted after their hello. A hook connection over that cap is closed right after its hello. Switchboard requests have their own cap of 16 (feature 008, C-156). When every pipe instance is in use, a client gets `ERROR_PIPE_BUSY`; it fails or waits until its own deadline.
   - Tests:
     - `c44_handshake_then_event_reaches_bus`;
     - `c44_pipelined_and_closed_before_welcome`;
@@ -86,7 +86,7 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `c44_invalid_line_keeps_connection`;
     - `c44_oversized_line_closes`;
     - `c44_slow_trickle_closed`;
-    - `c44_connection_cap`: with 64 open connections, an extra client fails or waits until its deadline, and gets in once a slot frees.
+    - `c44_connection_cap`: with 64 open hook connections, a 65th hook connection is closed after its hello, and a new one gets in once a slot frees.
 
 - **C-45: Load and robustness.**
   - **Load test** `c45_hook_burst`: release mode and `#[ignore]`, like C-27. 500 connections are opened over 5 seconds, each sending a hello and one event through `colmena-ipc-client`.
@@ -139,13 +139,15 @@ Criterion ids continue from feature 004. Every criterion needs a test whose name
     - `worktree` is the hook's `cwd`, which is the current directory at hook time and not always the project root. It is omitted if it is longer than 255 characters or has control characters.
     - `branch` is read from the git `HEAD` file, without running git: if `<cwd>/.git` is a file, the binary follows its `gitdir:` line. It is omitted when HEAD is detached, not found or longer than 255 characters.
     - `tool` is cut to 255 characters.
+    - `task` is the value of the `COLMENA_TASK` environment variable when `TaskId::parse` accepts it, and is omitted otherwise. Colmena sets that variable when it launches Claude Code for a task (feature 007), and the hooks inherit it.
   - **Unknown input:** missing or unknown fields never fail the mapping, and the result is always an event that `parse_event` accepts.
   - Tests:
     - `c46_maps_<hook>`, one per row, using fixture files in `adapters/claude-hooks/tests/fixtures/`;
     - `c46_tool_activity_table`;
     - `c46_subagent_ids`;
     - `c46_missing_and_oversized_fields`, covering no `session_id`, a `cwd` of 300 characters and control characters;
-    - `c46_branch_from_head_file`, covering a normal checkout, a linked worktree and a detached HEAD.
+    - `c46_branch_from_head_file`, covering a normal checkout, a linked worktree and a detached HEAD;
+    - `c46_task_from_env`, covering a valid `COLMENA_TASK`, an unset one, and one with a control character, which is omitted.
 
 - **C-47: Privacy.** `text` is built only from the values below, then control characters are removed and the text is cut to 500 characters.
   - **File tools:** the tool name and the file path, read from `tool_input.file_path` (`Edit`, `MultiEdit`, `Write`, `Read`) or `tool_input.notebook_path` (`NotebookEdit`).

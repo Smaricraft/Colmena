@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-term-resize"
+description = "Allows calling the term_resize command"
+commands.allow = ["term_resize"]

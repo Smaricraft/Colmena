@@ -1,0 +1,278 @@
+.colmena-office {
+  --colmena-office-bg: #f4f4f5;
+  --colmena-office-panel-bg: #ffffff;
+  --colmena-office-border: #d4d4d8;
+  --colmena-office-text: #18181b;
+  --colmena-office-muted: #71717a;
+  --colmena-office-mark-waiting: #ca8a04;
+  --colmena-office-mark-failed: #dc2626;
+  --colmena-office-mark-active: #16a34a;
+  --colmena-office-mark-idle: #a1a1aa;
+
+  box-sizing: border-box;
+  color: var(--colmena-office-text);
+  font-family: system-ui, sans-serif;
+}
+
+.colmena-office *,
+.colmena-office *::before,
+.colmena-office *::after {
+  box-sizing: inherit;
+}
+
+.colmena-office-shell {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  padding: 0.75rem;
+  background: var(--colmena-office-bg);
+  min-height: 100%;
+}
+
+@media (max-width: 900px) {
+  .colmena-office-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(4, auto);
+  }
+}
+
+.colmena-office-panel {
+  background: var(--colmena-office-panel-bg);
+  border: 1px solid var(--colmena-office-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  min-height: 6rem;
+}
+
+.colmena-office-panel-heading {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.colmena-office-panel-empty {
+  color: var(--colmena-office-muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.colmena-office-roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.colmena-office-roster-item {
+  margin: 0;
+}
+
+.colmena-office-roster-button {
+  align-items: flex-start;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  width: 100%;
+}
+
+.colmena-office-roster-button[aria-pressed="true"] {
+  background: #e4e4e7;
+  border-color: var(--colmena-office-border);
+}
+
+.colmena-office-roster-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.colmena-office-roster-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.colmena-office-roster-name {
+  font-weight: 600;
+}
+
+.colmena-office-roster-muted {
+  color: var(--colmena-office-muted);
+}
+
+.colmena-office-roster-last-text {
+  font-size: 0.8125rem;
+  color: var(--colmena-office-muted);
+  margin: 0;
+  word-break: break-word;
+}
+
+.colmena-office-activity-mark {
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 0.5rem;
+  width: 0.5rem;
+}
+
+.colmena-office-activity-mark--waiting {
+  background: var(--colmena-office-mark-waiting);
+}
+
+.colmena-office-activity-mark--failed {
+  background: var(--colmena-office-mark-failed);
+}
+
+.colmena-office-activity-mark--active {
+  background: var(--colmena-office-mark-active);
+}
+
+.colmena-office-activity-mark--idle {
+  background: var(--colmena-office-mark-idle);
+}
+
+.colmena-office-roster-empty {
+  color: var(--colmena-office-muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.colmena-office-sr-only {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.colmena-office-timeline {
+  width: 100%;
+}
+
+.colmena-office-timeline-dropped {
+  color: var(--colmena-office-muted);
+  font-size: 0.8125rem;
+  margin: 0 0 0.5rem;
+}
+
+.colmena-office-timeline-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.colmena-office-timeline-grid {
+  stroke: var(--colmena-office-border);
+  stroke-width: 1;
+}
+
+.colmena-office-timeline-axis-label {
+  fill: var(--colmena-office-muted);
+  font-size: 10px;
+}
+
+.colmena-office-timeline-row-label {
+  fill: var(--colmena-office-text);
+  font-size: 11px;
+}
+
+.colmena-office-timeline-mark {
+  cursor: pointer;
+}
+
+.colmena-office-timeline-mark:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.colmena-office-timeline-mark--editing,
+.colmena-office-timeline-mark--running,
+.colmena-office-timeline-mark--reading,
+.colmena-office-timeline-mark--planning,
+.colmena-office-timeline-mark--delegating {
+  fill: var(--colmena-office-mark-active);
+}
+
+.colmena-office-timeline-mark--waiting_permission {
+  fill: var(--colmena-office-mark-waiting);
+}
+
+.colmena-office-timeline-mark--failed {
+  fill: var(--colmena-office-mark-failed);
+}
+
+.colmena-office-timeline-mark--idle {
+  fill: var(--colmena-office-mark-idle);
+}
+
+.colmena-office-timeline-arrow--order {
+  stroke: #2563eb;
+}
+
+.colmena-office-timeline-arrow--question {
+  stroke: #7c3aed;
+}
+
+.colmena-office-timeline-arrow--delivery {
+  stroke: #059669;
+}
+
+.colmena-office-timeline-arrow--notice {
+  stroke: #ea580c;
+}
+
+.colmena-office-timeline-arrowhead {
+  fill: currentColor;
+}
+
+.colmena-office-timeline-tooltip {
+  background: var(--colmena-office-panel-bg);
+  border: 1px solid var(--colmena-office-border);
+  border-radius: 0.375rem;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  font-size: 0.8125rem;
+  margin-top: 0.5rem;
+  max-width: 20rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.colmena-office-timeline-tooltip p {
+  margin: 0.125rem 0;
+}
+
+.colmena-office-timeline-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.colmena-office-timeline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.colmena-office-timeline-window-btn,
+.colmena-office-timeline-live-btn {
+  background: var(--colmena-office-panel-bg);
+  border: 1px solid var(--colmena-office-border);
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.625rem;
+}
+
+.colmena-office-timeline-window-btn[aria-pressed="true"],
+.colmena-office-timeline-live-btn[aria-pressed="true"] {
+  background: #e4e4e7;
+}

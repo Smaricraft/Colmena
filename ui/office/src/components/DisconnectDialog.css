@@ -1,0 +1,31 @@
+.colmena-office-disconnect {
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 36rem;
+  padding: 1rem 1.25rem;
+}
+
+.colmena-office-disconnect-heading {
+  font-size: 1.125rem;
+  margin: 0;
+  outline: none;
+}
+
+.colmena-office-disconnect p {
+  margin: 0;
+}
+
+.colmena-office-disconnect-tasks,
+.colmena-office-disconnect ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.colmena-office-disconnect-actions {
+  display: flex;
+  gap: 0.5rem;
+}

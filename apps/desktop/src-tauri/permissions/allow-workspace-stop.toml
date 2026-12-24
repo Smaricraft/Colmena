@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-workspace-stop"
+description = "Allows calling the workspace_stop command"
+commands.allow = ["workspace_stop"]

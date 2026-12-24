@@ -43,7 +43,7 @@ Full profiles: `docs/specs/users/profiles.md`. User stories: `docs/specs/users/s
 
 ## Features (one spec per feature in `docs/specs/`)
 
-In build order. Specs so far: `001`, `002`, `003`; the rest are written as each one starts.
+In build order. Specs so far: `001` to `016`; the rest are written as each one starts.
 
 | Id | Feature | Spec | Stories |
 | --- | --- | --- | --- |
@@ -52,18 +52,21 @@ In build order. Specs so far: `001`, `002`, `003`; the rest are written as each 
 | 003 | Event bus, channel to the UI and demo mode | `docs/specs/003-event-bus/` | US-02, US-13 |
 | 004 | Worktree management in the core | `docs/specs/004-worktrees/` | US-03 |
 | 005 | Claude Code hooks adapter | `docs/specs/005-claude-hooks/` | US-02 |
-| 006 | ACP adapters: Grok Build and OpenCode | — | US-02, US-04 |
-| 007 | Create a task: worktree plus agent | — | US-03 |
-| 008 | MCP switchboard: `delegate`, `ask`, `deliver` | — | US-05, US-06 |
-| 009 | 2D office: agents, timeline, agent panel | — | US-04, US-06 |
-| 010 | Communications panel and alerts | — | US-07, US-08 |
+| 006 | ACP adapters: Grok Build and OpenCode | `docs/specs/006-acp-adapters/` | US-02, US-04 |
+| 007 | Create a task: worktree plus agent | `docs/specs/007-create-task/` | US-03 |
+| 008 | MCP switchboard: `delegate`, `ask`, `deliver` | `docs/specs/008-mcp-switchboard/` | US-05, US-06 |
+| 009 | 2D office: agents, timeline, agent panel | `docs/specs/009-office-2d/` | US-04, US-06 |
+| 010 | Communications panel and alerts | `docs/specs/010-communications/` | US-07, US-08 |
 | 011 | Spec panel and criteria traffic light | `docs/specs/011-spec-traffic-light/` | US-09, US-10, US-11 |
-| 012 | Simple 3D world | — | US-01, US-12 |
-| 013 | First-run assistant and reversible project connection | — | US-15 |
+| 012 | Simple 3D world | `docs/specs/012-world-3d/` | US-01, US-12 |
+| 013 | First-run assistant and reversible project connection | `docs/specs/013-first-run/` | US-15 |
+| 014 | In-app terminal, agent chat and diff in the Agent panel | `docs/specs/014-terminal-chat-diff/` | US-04 |
+| 015 | Preview with sample data (temporary) | `docs/specs/015-preview/` | — |
+| 016 | MVP workspace: agents in in-app terminals (temporary) | `docs/specs/016-mvp-workspace/` | US-03, US-04 |
 
 ## How we will know it works
 
-- **v1 gate:** Colmena is used to keep building Colmena. At least one full feature goes through the whole cycle inside Colmena, with no external terminal: spec, tasks, agents launched, orders visible, PRs with their criteria green.
+- **v1 gate:** Colmena is used to keep building Colmena. At least one full feature goes through the whole cycle inside Colmena, with no external terminal: spec, tasks, agents launched, orders visible, PRs with their criteria green. The in-app terminal of feature 014 is part of this gate.
 - **Demo mode:** with no agent installed, the app shows simulated agents moving through the world and the office.
 - **Visibility:** every hook or ACP event from a connected agent shows up in the UI with no noticeable delay (proposed target: under one second, to be fixed in spec 003).
 - **Alerts:** each of the four alerts (unanswered order, out of lane, loop, delivery without tests) has an automated test that triggers it.

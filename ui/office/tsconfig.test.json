@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "@testing-library/jest-dom/vitest"]
+  },
+  "include": [
+    "src/**/*.test.ts",
+    "tests/**/*.ts",
+    "tests/**/*.test.tsx",
+    "css.d.ts"
+  ],
+  "exclude": []
+}

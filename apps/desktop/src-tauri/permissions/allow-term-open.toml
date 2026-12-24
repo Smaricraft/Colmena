@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-term-open"
+description = "Allows calling the term_open command"
+commands.allow = ["term_open"]

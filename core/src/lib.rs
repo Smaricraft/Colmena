@@ -5,6 +5,7 @@
 
 pub mod bus;
 pub mod demo;
+pub mod pty;
 
 use colmena_contracts::AppInfo;
 

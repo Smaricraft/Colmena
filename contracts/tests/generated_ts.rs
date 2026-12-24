@@ -12,7 +12,7 @@ const REGENERATE: &str = "cargo run -p colmena-contracts --example export_ts";
 /// C-04, C-18: the committed `contracts/generated/ts/*.ts` files match what
 /// `ts-rs` renders from the current Rust types, byte for byte, for every
 /// exported type (`AppInfo`, `Event`, `Message`, `BusFrame` and their nested
-/// types). C-23: `BusItem` and `BusFrame` are among them.
+/// types).
 #[test]
 fn c04_generated_ts_is_up_to_date() {
     let dir = generated_ts_dir();
