@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-workspace-start"
+description = "Allows calling the workspace_start command"
+commands.allow = ["workspace_start"]

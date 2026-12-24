@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-workspace-open-folder"
+description = "Allows calling the workspace_open_folder command"
+commands.allow = ["workspace_open_folder"]
