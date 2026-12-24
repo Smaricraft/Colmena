@@ -5,9 +5,13 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import type { OrderNode, OrderState } from "../model/orders.ts";
+import {
+  nearestOrderAncestor,
+  type OrderNode,
+  type OrderState,
+} from "../model/orders.ts";
+import { formatLocalHHMM } from "../model/time.ts";
 import type { OfficeMessage, OfficeMessageKind } from "../model/types.ts";
-import { formatLocalHHMM } from "./time-format.ts";
 import "./OrderTree.css";
 
 export type OrderTreeProps = {
@@ -90,30 +94,6 @@ function indexTree(nodes: readonly OrderNode[]): {
     walk(node, undefined);
   }
   return { byId, parentOf };
-}
-
-function nearestOrderAncestor(
-  node: OrderNode,
-  byId: Map<string, OrderNode>,
-  parentOf: Map<string, string>,
-): OrderNode | undefined {
-  let current = parentOf.get(node.message.id);
-  const seen = new Set<string>();
-  while (current !== undefined) {
-    if (seen.has(current)) {
-      break;
-    }
-    seen.add(current);
-    const parent = byId.get(current);
-    if (!parent) {
-      break;
-    }
-    if (parent.message.kind === "order") {
-      return parent;
-    }
-    current = parentOf.get(current);
-  }
-  return undefined;
 }
 
 function criteriaUnion(

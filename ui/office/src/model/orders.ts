@@ -120,6 +120,30 @@ function hasDeliveryDescendant(node: OrderNode): boolean {
   return false;
 }
 
+export function nearestOrderAncestor(
+  node: OrderNode,
+  byId: Map<string, OrderNode>,
+  parentOf: Map<string, string>,
+): OrderNode | undefined {
+  let current = parentOf.get(node.message.id);
+  const seen = new Set<string>();
+  while (current !== undefined) {
+    if (seen.has(current)) {
+      break;
+    }
+    seen.add(current);
+    const parent = byId.get(current);
+    if (!parent) {
+      break;
+    }
+    if (parent.message.kind === "order") {
+      return parent;
+    }
+    current = parentOf.get(current);
+  }
+  return undefined;
+}
+
 export function isOverdue(
   node: OrderNode,
   now: number,
