@@ -238,6 +238,16 @@ fn c135_batch_files_rejected() {
         s.program = path;
         assert_eq!(mgr.spawn(s), Err(PtyError::BadProgram), "{name}");
     }
+    // Windows turns `x.cmd.` and `x.cmd ` back into `x.cmd`, so they start the
+    // same batch file; `x.cmd:stream` is an alternate data stream of it.
+    let real = dir.join("x.cmd");
+    std::fs::write(&real, "@echo off\r\n").unwrap();
+    std::fs::write(dir.join("x.cmd:stream"), "data").unwrap();
+    for name in ["x.cmd.", "x.cmd ", "X.CMD.", "x.cmd. .", "x.cmd:stream"] {
+        let mut s = spec(&[]);
+        s.program = dir.join(name);
+        assert_eq!(mgr.spawn(s), Err(PtyError::BadProgram), "{name:?}");
+    }
 }
 
 #[test]

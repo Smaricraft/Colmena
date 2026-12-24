@@ -18,7 +18,7 @@ mod win;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 
@@ -211,9 +211,14 @@ impl PtyManager {
             }
             reg.reserved += 1;
         }
+        let mut slot = Slot {
+            shared: &self.shared,
+            held: true,
+        };
         let started = self.start(&spec);
         let mut reg = lock(&self.shared.registry);
         reg.reserved -= 1;
+        slot.held = false;
         let (spawned, job) = started?;
         let backend::Spawned {
             reader,
@@ -381,9 +386,21 @@ fn validate(spec: &PtySpec) -> Result<(), PtyError> {
         return Err(PtyError::BadProgram);
     }
     // A batch file cannot be started directly with safe quoting: callers go
-    // through `cmd.exe /d /s /c` with `raw_args` (C-142).
+    // through `cmd.exe /d /s /c` with `raw_args` (C-142). Windows drops
+    // trailing dots and spaces from a name (`x.cmd.` is `x.cmd`), and a `:`
+    // in the file name names an alternate data stream, so both are handled.
     if cfg!(windows) {
-        let ext = spec.program.extension().map(|e| e.to_ascii_lowercase());
+        let name = spec
+            .program
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if name.contains(':') {
+            return Err(PtyError::BadProgram);
+        }
+        let ext = Path::new(name.trim_end_matches(['.', ' ']))
+            .extension()
+            .map(|e| e.to_ascii_lowercase());
         if ext.is_some_and(|e| e == "bat" || e == "cmd") {
             return Err(PtyError::BadProgram);
         }
@@ -407,4 +424,18 @@ fn validate(spec: &PtySpec) -> Result<(), PtyError> {
         }
     }
     Ok(())
+}
+
+/// A reserved place. If starting panics, the place is given back.
+struct Slot<'a> {
+    shared: &'a Shared,
+    held: bool,
+}
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        if self.held {
+            lock(&self.shared.registry).reserved -= 1;
+        }
+    }
 }
