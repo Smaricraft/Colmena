@@ -113,13 +113,18 @@ impl Rig {
 
     /// Queues and starts one fake session.
     fn start(&self) -> (PtyId, Fake) {
+        self.start_with(None)
+    }
+
+    /// Like `start`, with the writer of the child's input chosen by the test.
+    fn start_with(&self, writer: Option<Box<dyn Write + Send>>) -> (PtyId, Fake) {
         let (feed, feed_rx) = channel();
         let (exit, exit_rx) = channel();
         let written = Arc::new(Mutex::new(Vec::new()));
         let resized = Arc::new(Mutex::new(Vec::new()));
         self.backend.queue.lock().unwrap().push(Spawned {
             reader: Box::new(ChanReader(feed_rx, Vec::new())),
-            writer: Box::new(Capture(written.clone())),
+            writer: writer.unwrap_or_else(|| Box::new(Capture(written.clone()))),
             control: Box::new(Resize(resized.clone())),
             child: Box::new(Wait(exit_rx)),
             killer: Box::new(Kill(Mutex::new(exit.clone()))),
@@ -262,6 +267,48 @@ fn c137_cursor_query_answered_only_without_subscriber() {
     drop(sub);
     fake.print(b"\x1b[6n");
     wait_for(|| fake.written() == b"\x1b[1;1R\x1b[1;1R");
+}
+
+/// An input pipe whose reader has stopped: every write blocks until released.
+struct Stuck(Arc<(Mutex<bool>, std::sync::Condvar)>);
+impl Write for Stuck {
+    fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+        let (open, cv) = &*self.0;
+        let mut open = open.lock().unwrap();
+        while !*open {
+            open = cv.wait(open).unwrap();
+        }
+        Ok(b.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn c137_cursor_reply_never_blocks_reader() {
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let rig = Rig::new();
+    let (id, fake) = rig.start_with(Some(Box::new(Stuck(gate.clone()))));
+    // Many queries with no subscriber, to a child that never reads its input:
+    // the first reply write blocks for good, the rest must be dropped.
+    for _ in 0..50 {
+        fake.print(b"\x1b[6n");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    fake.print(b"STILL-READING");
+    // The reader carries on: the marker reaches the buffer and a subscriber.
+    let sub = rig.mgr.subscribe(id).unwrap();
+    read_until(&sub, b"STILL-READING");
+    fake.print(b"|AND-LIVE");
+    read_until(&sub, b"AND-LIVE");
+    // Removing the session does not wait for the stuck write either.
+    let start = Instant::now();
+    rig.mgr.remove(id).unwrap();
+    assert!(start.elapsed() < Duration::from_secs(5));
+    // Let the stuck write finish so its thread ends.
+    *gate.0.lock().unwrap() = true;
+    gate.1.notify_all();
 }
 
 #[test]

@@ -203,6 +203,10 @@ pub(crate) struct Session {
     pub(crate) inner: Mutex<Inner>,
     pub(crate) ended_cv: Condvar,
     writer: Mutex<Option<Box<dyn Write + Send>>>,
+    /// Set when the session is over. A write that is stuck holds the writer's
+    /// lock, so closing never waits for it: the holder drops the writer when
+    /// its write returns.
+    writer_closed: AtomicBool,
     control: Mutex<Option<Box<dyn Control>>>,
     killer: Box<dyn ChildKill>,
     job: Mutex<Option<super::JobHandle>>,
@@ -228,6 +232,7 @@ impl Session {
             }),
             ended_cv: Condvar::new(),
             writer: Mutex::new(Some(writer)),
+            writer_closed: AtomicBool::new(false),
             control: Mutex::new(Some(control)),
             killer,
             job: Mutex::new(job),
@@ -245,10 +250,48 @@ impl Session {
     /// Writes to the child's input.
     pub(crate) fn write(&self, bytes: &[u8]) -> Result<(), super::PtyError> {
         let mut w = lock(&self.writer);
-        let w = w.as_mut().ok_or(super::PtyError::Ended)?;
-        w.write_all(bytes)
-            .and_then(|()| w.flush())
-            .map_err(|_| super::PtyError::Ended)
+        let result = match w.as_mut() {
+            Some(w) => w
+                .write_all(bytes)
+                .and_then(|()| w.flush())
+                .map_err(|_| super::PtyError::Ended),
+            None => Err(super::PtyError::Ended),
+        };
+        drop(w);
+        self.drop_writer_if_closed();
+        result
+    }
+
+    /// Writes the cursor position replies. Blocks if the child does not read
+    /// its input, so only the reply thread calls it. Returns `false` when the
+    /// session can take no more input.
+    fn write_replies(&self, count: usize) -> bool {
+        let mut w = lock(&self.writer);
+        let ok = match w.as_mut() {
+            Some(w) => (0..count.min(MAX_REPLIES))
+                .all(|_| w.write_all(DSR_REPLY).and_then(|()| w.flush()).is_ok()),
+            None => false,
+        };
+        drop(w);
+        self.drop_writer_if_closed();
+        ok
+    }
+
+    /// Called after a holder of the writer's lock lets go. `close_writer` may
+    /// have set the flag and missed the lock in between, so look again: if
+    /// somebody else holds it now, that holder does the same when it lets go.
+    fn drop_writer_if_closed(&self) {
+        if self.writer_closed.load(Ordering::Acquire) {
+            if let Ok(mut w) = self.writer.try_lock() {
+                *w = None;
+            }
+        }
+    }
+
+    /// Drops the writer without ever waiting for a write that is stuck.
+    pub(crate) fn close_writer(&self) {
+        self.writer_closed.store(true, Ordering::Release);
+        self.drop_writer_if_closed();
     }
 
     pub(crate) fn resize(&self, cols: u16, rows: u16) {
@@ -306,7 +349,7 @@ impl Session {
         g.pending = Vec::new();
         g.pending_since = None;
         drop(g);
-        *lock(&self.writer) = None;
+        self.close_writer();
         self.ended_cv.notify_all();
     }
 }
@@ -376,6 +419,11 @@ pub(crate) enum Msg {
     Exit(Option<i32>),
 }
 
+/// How many reply batches may wait for the reply thread; more are dropped.
+const REPLY_QUEUE: usize = 4;
+/// Most replies written for one batch of queries.
+const MAX_REPLIES: usize = 8;
+
 /// The cursor position reply sent while nobody watches the session.
 const DSR_REPLY: &[u8] = b"\x1b[1;1R";
 
@@ -432,6 +480,7 @@ fn run_processor(rx: mpsc::Receiver<Msg>, session: &Arc<Session>, shared: &Arc<S
     let mut exit: Option<Option<i32>> = None;
     let mut grace_end: Option<Instant> = None;
     let mut eof = false;
+    let mut replies: Option<mpsc::SyncSender<usize>> = None;
 
     loop {
         if exit.is_some() && (eof || grace_end.is_some_and(|t| Instant::now() >= t)) {
@@ -467,7 +516,7 @@ fn run_processor(rx: mpsc::Receiver<Msg>, session: &Arc<Session>, shared: &Arc<S
                     queries > 0 && g.subs.is_empty()
                 };
                 if answer {
-                    answer_queries(session, queries);
+                    answer_queries(&mut replies, session, queries);
                 }
             }
             Ok(Msg::Eof) => eof = true,
@@ -493,17 +542,35 @@ fn run_processor(rx: mpsc::Receiver<Msg>, session: &Arc<Session>, shared: &Arc<S
     finish_session(session, shared, exit.flatten());
 }
 
-/// Answers `ESC [ 6 n` for a session nobody watches. It never waits for the
-/// writer: a user write that is stuck must not stall the reader.
-fn answer_queries(session: &Session, count: usize) {
-    if let Ok(mut w) = session.writer.try_lock() {
-        if let Some(w) = w.as_mut() {
-            for _ in 0..count {
-                if w.write_all(DSR_REPLY).and_then(|()| w.flush()).is_err() {
-                    break;
+/// Answers `ESC [ 6 n` for a session nobody watches (C-137).
+///
+/// The reader never writes itself: a child that stops reading its input would
+/// block the write for good. A small thread does the writing, fed by a bounded
+/// channel, and a reply that does not fit is dropped.
+fn answer_queries(
+    replies: &mut Option<mpsc::SyncSender<usize>>,
+    session: &Arc<Session>,
+    count: usize,
+) {
+    if replies.is_none() {
+        let (tx, rx) = mpsc::sync_channel::<usize>(REPLY_QUEUE);
+        let s = session.clone();
+        let started = std::thread::Builder::new()
+            .name("colmena-pty-dsr".into())
+            .spawn(move || {
+                for count in rx {
+                    if !s.write_replies(count) {
+                        break;
+                    }
                 }
-            }
+            });
+        if started.is_err() {
+            return;
         }
+        *replies = Some(tx);
+    }
+    if let Some(tx) = replies {
+        let _ = tx.try_send(count);
     }
 }
 
@@ -520,7 +587,7 @@ fn finish_session(session: &Arc<Session>, shared: &Arc<Shared>, code: Option<i32
         session.ended_cv.notify_all();
         g.removed
     };
-    *lock(&session.writer) = None;
+    session.close_writer();
     drop(lock(&session.control).take());
     drop(lock(&session.job).take());
     if !removed {
