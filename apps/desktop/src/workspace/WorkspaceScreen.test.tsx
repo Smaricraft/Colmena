@@ -58,6 +58,7 @@ function session(over: Partial<SessionInfo> = {}): SessionInfo {
     started_at_ms: Date.now(),
     state: "running",
     exit_code: null,
+    stopped_by_user: false,
     ...over,
   };
 }
@@ -222,7 +223,6 @@ describe("c177", () => {
       expect(screen.queryByRole("button", { name: "Stop" })).toBeNull(),
     );
     expect(screen.getByTestId("terminal")).toHaveAttribute("data-exited", "1");
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(screen.queryByTestId("roster-agent")).toBeNull());
     expect(calls.some((c) => c.cmd === "workspace_remove")).toBe(true);
@@ -233,18 +233,68 @@ describe("c177", () => {
     handlers.workspace_remove = () => {
       list = [];
     };
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await enter();
     await openFolder();
     fireEvent.click(await screen.findByTestId("roster-agent"));
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-    expect(confirm).toHaveBeenCalled();
     expect(calls.some((c) => c.cmd === "workspace_remove")).toBe(false);
-    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+    expect(calls.some((c) => c.cmd === "workspace_remove")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
     await waitFor(() =>
       expect(calls.some((c) => c.cmd === "workspace_remove")).toBe(true),
     );
+  });
+
+  it("c177_remove_selected_clears_view", async () => {
+    list = [session({ id: "s1", state: "exited", exit_code: 0 })];
+    handlers.workspace_remove = () => {
+      list = [];
+    };
+    await enter();
+    await openFolder();
+    fireEvent.click(await screen.findByTestId("roster-agent"));
+    await screen.findByTestId("terminal");
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByTestId("terminal")).toBeNull());
+  });
+
+  it("c177_stopped_by_user_is_idle", async () => {
+    list = [session({ id: "s1", state: "exited", exit_code: 1, stopped_by_user: true })];
+    await enter();
+    await openFolder();
+    const el = await screen.findByTestId("roster-agent");
+    expect(el.getAttribute("data-activity")).toBe("idle");
+  });
+
+  it("c177_empty_states", async () => {
+    await enter();
+    expect(
+      screen.getByText("Open a project folder to start agents."),
+    ).toBeInTheDocument();
+    await openFolder();
+    expect(screen.getByText("No agents yet. Use New agent.")).toBeInTheDocument();
+  });
+
+  it("c177_polls_every_second", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      fireEvent.click(screen.getByRole("button", { name: "Open the workspace" }));
+      const count = () => calls.filter((c) => c.cmd === "workspace_list").length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      const before = count();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+      expect(count() - before).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("c177_overflow_reopens", async () => {

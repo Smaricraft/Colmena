@@ -18,6 +18,7 @@ export type SessionInfo = {
   started_at_ms: number;
   state: "running" | "exited";
   exit_code: number | null;
+  stopped_by_user: boolean;
 };
 
 export const FOLDER_KEY = "colmena.workspace.folder";

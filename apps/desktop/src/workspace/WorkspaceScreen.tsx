@@ -25,7 +25,7 @@ function activityOf(s: SessionInfo): OfficeActivity {
   if (s.state === "running") {
     return "running";
   }
-  return s.exit_code === 0 ? "idle" : "failed";
+  return s.exit_code === 0 || s.stopped_by_user ? "idle" : "failed";
 }
 
 function errorText(e: unknown): string {
@@ -48,6 +48,7 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -66,7 +67,6 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
 
   useEffect(() => {
     // Initial load and the one-second refresh while the screen is open.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch
     void refresh();
     const timer = window.setInterval(() => void refresh(), REFRESH_MS);
     return () => window.clearInterval(timer);
@@ -120,12 +120,7 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
 
   const remove = async () => {
     if (!selected) return;
-    if (
-      selected.state === "running" &&
-      !window.confirm(`${selected.label} is still running. Remove it anyway?`)
-    ) {
-      return;
-    }
+    setConfirming(false);
     setError(null);
     try {
       await invoke("workspace_remove", { id: selected.id });
@@ -216,12 +211,17 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
                 </ul>
               ) : null}
             </div>
+            {sessions.length > 0 ? (
             <AgentRoster
               agents={agents}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={(id) => {
+                setSelectedId(id);
+                setConfirming(false);
+              }}
               now={now}
             />
+            ) : null}
           </aside>
           <section className="colmena-workspace-main">
             {selected ? (
@@ -233,9 +233,27 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
                       Stop
                     </button>
                   ) : null}
-                  <button type="button" onClick={() => void remove()}>
-                    Remove
-                  </button>
+                  {selected.state === "running" && confirming ? (
+                    <>
+                      <button type="button" onClick={() => void remove()}>
+                        Confirm remove
+                      </button>
+                      <button type="button" onClick={() => setConfirming(false)}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        selected.state === "running"
+                          ? setConfirming(true)
+                          : void remove()
+                      }
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
                 <SessionTerminal
                   key={selected.id}
@@ -247,12 +265,16 @@ export function WorkspaceScreen({ onBack }: WorkspaceScreenProps) {
                   }
                 />
               </>
+            ) : sessions.length === 0 ? (
+              <p>No agents yet. Use New agent.</p>
             ) : (
-              <p>Select an agent, or start one with New agent.</p>
+              <p>Select an agent to see its terminal.</p>
             )}
           </section>
         </div>
-      ) : null}
+      ) : (
+        <p>Open a project folder to start agents.</p>
+      )}
     </main>
   );
 }
