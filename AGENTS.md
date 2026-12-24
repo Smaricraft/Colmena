@@ -83,7 +83,7 @@ pnpm --filter @colmena/e2e test:e2e
 ## Tasks and issues
 
 - **The Spec Kit `tasks.md` of each feature is the plan.** It lives in `docs/specs/<feature>/`.
-- **Every task the orchestrator hands out becomes a GitHub issue** labelled with the AI that does it (`claude`, `cursor`, `copilot`, `opencode`, `antigravity`, `grokbot`). The issue states the folder, the `C-XX` criteria, the tests expected and a link to the spec, so any AI can pick it up with no prior context.
+- **Every task the orchestrator hands out becomes a GitHub issue** labelled with the AI that does it (`claude`, `cursor`, `copilot`, `opencode`, `antigravity`, `grokbuild`, `grokbot`). The issue states the folder, the `C-XX` criteria, the tests expected and a link to the spec, so any AI can pick it up with no prior context.
 - **The PR closes its issue** with `Closes #N` in the description.
 - On a fallback, the orchestrator moves the issue's AI label to the new agent and the `blocked` label is used when no agent in the chain has quota.
 
@@ -98,14 +98,14 @@ pnpm --filter @colmena/e2e test:e2e
 - One branch per task and per AI: `<ai>/<short-task>`. Examples: `cursor/event-bus`, `claude/contracts-v1`, `opencode/install-docs`, `grokbot/dependency-security`.
 - Branches are free: create as many as you need. Never two AIs on the same branch at the same time.
 - Small, frequent commits using Conventional Commits: `feat(core): in-memory event bus`, `fix(ui): …`, `docs: …`, `test: …`.
-- Every task ends in a PR to `master` that states: what changes, which `C-XX` criteria it meets, which tests prove it, what is still pending, and `Closes #N` for its issue.
+- Every task ends in a PR to `master` that states: what changes, which `C-XX` criteria it meets, which tests prove it, what is still pending, `Closes #N` for its issue, and a final "Status line" (see "Definition of done").
 
 ## Definition of done
 
 1. It meets the criteria in its spec, and every criterion has a linked test.
 2. Lint and tests pass locally.
 3. It only touches its own folder (or explains why in the PR).
-4. It has added one line to `memory/status.md`.
+4. Its PR description ends with a **Status line**: one sentence on what was done, for `memory/status.md`. Workers do not edit `memory/status.md` themselves; the orchestrator copies the line there when it merges. This keeps parallel PRs from conflicting on that file.
 
 ## If you run out of quota or fail
 

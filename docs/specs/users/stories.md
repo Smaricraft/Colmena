@@ -7,7 +7,7 @@ Each story has an id (`US-XX`), a profile from `profiles.md` and the feature fro
 | US-01 | P1 | As a newcomer, I want to see each agent as a character whose posture shows what it is doing, so that I understand the state of my project at a glance. | 012 |
 | US-02 | P1, P2 | As a user, I want every action of my connected agents (Claude Code by hooks, the rest by ACP) to appear in Colmena as it happens, so that I do not have to watch their terminals. | 003, 005, 006 |
 | US-03 | P2 | As a developer, I want creating a task to open its own worktree and start the agent I choose in it, so that agents never step on each other's files. | 004, 007 |
-| US-04 | P2 | As a developer, I want to open any agent's chat, terminal and diff in one panel, so that I can talk to it or correct it without leaving the app. | 006, 009 |
+| US-04 | P2 | As a developer, I want to open any agent's chat, terminal and diff in one panel, so that I can talk to it or correct it without leaving the app. | 006, 009, 014 |
 | US-05 | P2 | As a developer, I want my orchestrator agent to delegate work to agents of other brands through Colmena, so that every order and delivery is logged. | 002, 008 |
 | US-06 | P2 | As a developer, I want to see who sent which order to whom as a tree and a timeline, so that I can spot waits, overlaps and bottlenecks. | 002, 008, 009 |
 | US-07 | P2 | As a developer, I want an alert when an order gets no answer, an agent edits outside its lane, two agents loop or a delivery has no tests, so that coordination problems surface on their own. | 010 |
