@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-workspace-list"
+description = "Allows calling the workspace_list command"
+commands.allow = ["workspace_list"]

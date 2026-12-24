@@ -225,3 +225,39 @@ fn c40_public_timeout_has_a_floor() {
     mgr.set_timeout(Duration::from_millis(1));
     assert!(mgr.list().is_ok());
 }
+
+/// C-40: output past the cap fails the call with a clear `Git` error, for
+/// stdout and for stderr, and the manager still works afterwards.
+#[test]
+fn c40_output_cap_fails_clearly() {
+    let Some((_dir, root, base)) = temp_repo() else {
+        return;
+    };
+    let mgr = WorktreeManager::new(&root, Some(base)).unwrap();
+
+    // stdout: `git version` prints more than 4 bytes.
+    let mut small_out = mgr.git().clone();
+    small_out.set_output_limits(4, git::MAX_STDERR_BYTES);
+    match small_out.run(["version"]) {
+        Err(WorktreeError::Git { code: None, stderr }) => {
+            assert!(stderr.contains("stdout"), "{stderr}");
+            assert!(stderr.contains("larger than 4 bytes"), "{stderr}");
+        }
+        other => panic!("expected a stdout cap error, got {other:?}"),
+    }
+
+    // stderr: a failing call prints more than 8 bytes.
+    let mut small_err = mgr.git().clone();
+    small_err.set_output_limits(git::MAX_STDOUT_BYTES, 8);
+    match small_err.run_raw(["colmena-no-such-subcommand"]) {
+        Err(WorktreeError::Git { code: None, stderr }) => {
+            assert!(stderr.contains("stderr"), "{stderr}");
+        }
+        other => panic!("expected a stderr cap error, got {other:?}"),
+    }
+
+    // The default caps are the documented ones, and normal calls still work.
+    assert_eq!(git::MAX_STDOUT_BYTES, 8 * 1024 * 1024);
+    assert_eq!(git::MAX_STDERR_BYTES, 64 * 1024);
+    assert!(mgr.list().is_ok());
+}

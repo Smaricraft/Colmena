@@ -10,7 +10,20 @@ publish = false
 [dependencies]
 colmena-contracts = { workspace = true }
 dunce = { workspace = true }
+getrandom = "0.4.4"
+log = "0.4.35"
+portable-pty = "0.9"
 
 [dev-dependencies]
 serde_json = { workspace = true }
 tempfile = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }

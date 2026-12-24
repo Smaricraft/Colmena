@@ -3,6 +3,8 @@
 //! For now it only exposes [`app_info`]. The event bus, processes, worktrees
 //! and storage arrive in later features.
 
+pub mod pty;
+
 use colmena_contracts::AppInfo;
 
 pub mod worktrees;
