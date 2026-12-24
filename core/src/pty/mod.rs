@@ -100,7 +100,9 @@ pub enum PtyError {
     BadEnv,
     /// 16 sessions already run.
     TooManySessions,
-    /// The operating system could not start the session.
+    /// The operating system could not start the session. The text may contain
+    /// the command line and the working directory, so show it to the user
+    /// with care.
     Spawn(String),
     /// More than 64 KiB in one write.
     WriteTooLarge,
@@ -132,6 +134,8 @@ impl std::error::Error for PtyError {}
 #[derive(Default)]
 struct Registry {
     map: HashMap<PtyId, Arc<Session>>,
+    /// Places taken by sessions that are still starting.
+    reserved: usize,
     /// Ended sessions, oldest first (C-138).
     ended: VecDeque<PtyId>,
 }
@@ -194,53 +198,79 @@ impl PtyManager {
     /// Starts a session (C-135).
     pub fn spawn(&self, spec: PtySpec) -> Result<PtyId, PtyError> {
         validate(&spec)?;
-        // Held across the start, so two callers cannot both take the last slot.
-        let mut reg = lock(&self.shared.registry);
-        let running = reg.map.values().filter(|s| s.is_running()).count();
-        if running >= MAX_SESSIONS {
-            return Err(PtyError::TooManySessions);
+        let mut raw = [0u8; 16];
+        getrandom::fill(&mut raw).map_err(|_| PtyError::Spawn("no source of randomness".into()))?;
+        let id = PtyId(u128::from_be_bytes(raw));
+        // Take a place, then start without holding the registry lock: starting
+        // a process is slow and must not stall the other sessions.
+        {
+            let mut reg = lock(&self.shared.registry);
+            let running = reg.map.values().filter(|s| s.is_running()).count();
+            if running + reg.reserved >= MAX_SESSIONS {
+                return Err(PtyError::TooManySessions);
+            }
+            reg.reserved += 1;
         }
-        let spawned = self.backend.spawn(&spec)?;
+        let started = self.start(&spec);
+        let mut reg = lock(&self.shared.registry);
+        reg.reserved -= 1;
+        let (spawned, job) = started?;
         let backend::Spawned {
             reader,
             writer,
             control,
             child,
             killer,
-            process_handle,
+            ..
         } = spawned;
 
+        if reg.map.contains_key(&id) {
+            // 2^-128: never in practice, but an id is never reused.
+            killer.kill();
+            return Err(PtyError::Spawn("session id collision".into()));
+        }
+        let session = Session::new(id, writer, control, killer, job);
+        // In the registry before the threads run, so a session that ends at
+        // once is still found when it is counted as ended.
+        reg.map.insert(id, session.clone());
+        drop(reg);
+        if let Err(e) = session::start_threads(&session, &self.shared, reader, child) {
+            lock(&self.shared.registry).map.remove(&id);
+            session.kill();
+            return Err(PtyError::Spawn(format!("threads: {e}")));
+        }
+        log::debug!("pty session {id} started");
+        Ok(id)
+    }
+
+    /// Starts the process and puts it in its job. Takes no lock.
+    fn start(&self, spec: &PtySpec) -> Result<(backend::Spawned, Option<JobHandle>), PtyError> {
+        let mut spawned = self.backend.spawn(spec)?;
         #[cfg(windows)]
-        let job = match process_handle.map(win::Job::attach).transpose() {
+        let job = match spawned.process_handle.map(win::Job::attach).transpose() {
             Ok(job) => job,
             Err(e) => {
-                killer.kill();
+                spawned.killer.kill();
+                // Drop our ends of the pipes before the pseudoconsole:
+                // closing one nobody reads can hang (C-138).
+                let backend::Spawned {
+                    reader,
+                    writer,
+                    control,
+                    ..
+                } = spawned;
+                drop(reader);
+                drop(writer);
+                drop(control);
                 return Err(e);
             }
         };
         #[cfg(not(windows))]
-        let job = {
-            let _ = process_handle;
-            None
-        };
-
-        let id = loop {
-            let mut raw = [0u8; 16];
-            getrandom::fill(&mut raw)
-                .map_err(|_| PtyError::Spawn("no source of randomness".into()))?;
-            let id = PtyId(u128::from_be_bytes(raw));
-            if !reg.map.contains_key(&id) {
-                break id;
-            }
-        };
-        let session = Session::new(id, writer, control, killer, job);
-        if let Err(e) = session::start_threads(&session, &self.shared, reader, child) {
-            session.kill();
-            return Err(PtyError::Spawn(format!("threads: {e}")));
+        let job: Option<JobHandle> = None;
+        if let Some(resume) = spawned.resume.take() {
+            resume();
         }
-        reg.map.insert(id, session);
-        log::debug!("pty session {id} started");
-        Ok(id)
+        Ok((spawned, job))
     }
 
     fn get(&self, id: PtyId) -> Result<Arc<Session>, PtyError> {
@@ -349,6 +379,14 @@ fn has_nul(s: &std::ffi::OsStr) -> bool {
 fn validate(spec: &PtySpec) -> Result<(), PtyError> {
     if !spec.program.is_absolute() || !spec.program.is_file() {
         return Err(PtyError::BadProgram);
+    }
+    // A batch file cannot be started directly with safe quoting: callers go
+    // through `cmd.exe /d /s /c` with `raw_args` (C-142).
+    if cfg!(windows) {
+        let ext = spec.program.extension().map(|e| e.to_ascii_lowercase());
+        if ext.is_some_and(|e| e == "bat" || e == "cmd") {
+            return Err(PtyError::BadProgram);
+        }
     }
     if spec.args.iter().any(|a| has_nul(a)) {
         return Err(PtyError::BadArgs);

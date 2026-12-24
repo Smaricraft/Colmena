@@ -37,6 +37,8 @@ pub(crate) struct Spawned {
     /// The Windows process handle (as an integer), used to assign the child to
     /// its Job Object. `None` for backends that have no real process.
     pub process_handle: Option<usize>,
+    /// Starts a child that was created suspended. Called once it is in its job.
+    pub resume: Option<Box<dyn FnOnce() + Send>>,
 }
 
 pub(crate) trait PtyBackend: Send + Sync {
@@ -54,6 +56,33 @@ impl PtyBackend for NativeBackend {
         }
         spawn_portable(spec)
     }
+}
+
+/// The environment of a session: ours (the app's) plus `spec.env`, which wins.
+/// On Windows keys compare without case, and the result is sorted as
+/// `CreateProcess` wants it. Shared by both spawn paths.
+pub(crate) fn merged_env(spec: &PtySpec) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+    let all = std::env::vars_os().chain(spec.env.iter().cloned());
+    let fold = |key: &std::ffi::OsStr| {
+        let key = key.to_string_lossy().into_owned();
+        if cfg!(windows) {
+            key.to_uppercase()
+        } else {
+            key
+        }
+    };
+    let mut vars: Vec<(String, std::ffi::OsString, std::ffi::OsString)> = Vec::new();
+    for (key, value) in all {
+        let folded = fold(&key);
+        match vars.iter_mut().find(|(f, _, _)| *f == folded) {
+            Some(slot) => *slot = (folded, key, value),
+            None => vars.push((folded, key, value)),
+        }
+    }
+    if cfg!(windows) {
+        vars.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+    vars.into_iter().map(|(_, k, v)| (k, v)).collect()
 }
 
 fn spawn_err(context: &str, err: impl std::fmt::Display) -> PtyError {
@@ -106,7 +135,10 @@ fn spawn_portable(spec: &PtySpec) -> Result<Spawned, PtyError> {
     let mut cmd = CommandBuilder::new(&spec.program);
     cmd.args(&spec.args);
     cmd.cwd(&spec.cwd);
-    for (key, value) in &spec.env {
+    // `CommandBuilder` would add the registry environment on top of ours, so
+    // both spawn paths use the one environment from `merged_env` instead.
+    cmd.env_clear();
+    for (key, value) in merged_env(spec) {
         cmd.env(key, value);
     }
     let child = pair
@@ -138,5 +170,6 @@ fn spawn_portable(spec: &PtySpec) -> Result<Spawned, PtyError> {
         child: Box::new(PortableWait(child)),
         killer: Box::new(PortableKill(killer)),
         process_handle,
+        resume: None,
     })
 }
