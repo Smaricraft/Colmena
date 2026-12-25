@@ -135,6 +135,8 @@ pub struct LaunchPlan {
     pub program: PathBuf,
     pub args: Vec<OsString>,
     pub raw_args: Option<OsString>,
+    /// True when the agent is a `.cmd` or `.bat` shim started through `cmd.exe`.
+    pub cmd_shim: bool,
 }
 
 const UNSAFE_PATH_CHARS: [char; 8] = ['"', '%', '^', '&', '|', '<', '>', '!'];
@@ -155,6 +157,7 @@ pub fn plan_launch(
                 .join(preset.program()),
             args: vec![OsString::from("-NoLogo")],
             raw_args: None,
+            cmd_shim: false,
         });
     }
     let found = resolve_program(preset.program(), path_var, pathext).ok_or_else(|| {
@@ -176,13 +179,29 @@ pub fn plan_launch(
             program: system_dir.join("cmd.exe"),
             args: Vec::new(),
             raw_args: Some(OsString::from(format!("/d /s /c \"\"{full}\"\""))),
+            cmd_shim: true,
         });
     }
     Ok(LaunchPlan {
         program: found,
         args: Vec::new(),
         raw_args: None,
+        cmd_shim: false,
     })
+}
+
+/// Session environment. Always sets `COLMENA_WORKSPACE=1`. A `.cmd`/`.bat`
+/// shim also sets `NoDefaultCurrentDirectoryInExePath=1` so `cmd.exe` looks
+/// up programs named inside the shim on `PATH` only, not in the project folder.
+pub fn session_env(plan: &LaunchPlan) -> Vec<(OsString, OsString)> {
+    let mut env = vec![(OsString::from("COLMENA_WORKSPACE"), OsString::from("1"))];
+    if plan.cmd_shim {
+        env.push((
+            OsString::from("NoDefaultCurrentDirectoryInExePath"),
+            OsString::from("1"),
+        ));
+    }
+    env
 }
 
 #[cfg(windows)]
@@ -411,12 +430,13 @@ impl WorkspaceState {
             .map(|p| p.to_string_lossy().into_owned())
             .filter(|f| lock(&self.inner).reg.is_opened(f))
             .ok_or("Open the folder first")?;
+        let env = session_env(&plan);
         let spec = PtySpec {
             program: plan.program,
             args: plan.args,
             raw_args: plan.raw_args,
             cwd: PathBuf::from(&folder),
-            env: vec![(OsString::from("COLMENA_WORKSPACE"), OsString::from("1"))],
+            env,
             cols: COLS,
             rows: ROWS,
         };
@@ -779,7 +799,91 @@ mod tests {
         assert_eq!(plan.program, sys.join("cmd.exe"));
         assert!(plan.args.is_empty());
         let expected = format!("/d /s /c \"\"{}\"\"", d.join("claude.cmd").display());
-        assert_eq!(plan.raw_args.unwrap(), OsString::from(expected));
+        assert_eq!(plan.raw_args.clone().unwrap(), OsString::from(expected));
+        assert!(plan.cmd_shim);
+    }
+
+    fn env_value<'a>(env: &'a [(OsString, OsString)], key: &str) -> Option<&'a OsStr> {
+        env.iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_os_str())
+    }
+
+    fn assert_workspace_env(env: &[(OsString, OsString)]) {
+        assert_eq!(env_value(env, "COLMENA_WORKSPACE"), Some(OsStr::new("1")));
+    }
+
+    #[test]
+    fn c175_cmd_shim_sets_no_default_cwd_in_exe_path() {
+        let d = temp_dir();
+        std::fs::write(d.join("claude.cmd"), "").unwrap();
+        let plan = plan_launch(
+            Preset::Claude,
+            &join_paths(&[d.as_path()]),
+            None,
+            Path::new("C:\\Windows\\System32"),
+        )
+        .unwrap();
+        let env = session_env(&plan);
+        assert_workspace_env(&env);
+        assert_eq!(
+            env_value(&env, "NoDefaultCurrentDirectoryInExePath"),
+            Some(OsStr::new("1"))
+        );
+    }
+
+    #[test]
+    fn c175_bat_shim_sets_no_default_cwd_in_exe_path() {
+        let d = temp_dir();
+        std::fs::write(d.join("opencode.bat"), "").unwrap();
+        let plan = plan_launch(
+            Preset::Opencode,
+            &join_paths(&[d.as_path()]),
+            Some(OsStr::new(".BAT;.EXE")),
+            Path::new("C:\\Windows\\System32"),
+        )
+        .unwrap();
+        assert!(plan.cmd_shim);
+        let env = session_env(&plan);
+        assert_workspace_env(&env);
+        assert_eq!(
+            env_value(&env, "NoDefaultCurrentDirectoryInExePath"),
+            Some(OsStr::new("1"))
+        );
+    }
+
+    #[test]
+    fn c175_exe_launch_omits_no_default_cwd_in_exe_path() {
+        let d = temp_dir();
+        std::fs::write(d.join("grok.exe"), "").unwrap();
+        let plan = plan_launch(
+            Preset::Grok,
+            &join_paths(&[d.as_path()]),
+            None,
+            Path::new("C:\\Windows\\System32"),
+        )
+        .unwrap();
+        assert!(!plan.cmd_shim);
+        let env = session_env(&plan);
+        assert_workspace_env(&env);
+        assert_eq!(env_value(&env, "NoDefaultCurrentDirectoryInExePath"), None);
+        assert_eq!(env.len(), 1);
+    }
+
+    #[test]
+    fn c175_shell_omits_no_default_cwd_in_exe_path() {
+        let plan = plan_launch(
+            Preset::Shell,
+            OsStr::new(""),
+            None,
+            Path::new("C:\\Windows\\System32"),
+        )
+        .unwrap();
+        assert!(!plan.cmd_shim);
+        let env = session_env(&plan);
+        assert_workspace_env(&env);
+        assert_eq!(env_value(&env, "NoDefaultCurrentDirectoryInExePath"), None);
+        assert_eq!(env.len(), 1);
     }
 
     #[test]
@@ -824,6 +928,11 @@ mod tests {
         );
         assert_eq!(plan.args, vec![OsString::from("-NoLogo")]);
         assert!(plan.raw_args.is_none());
+        assert!(!plan.cmd_shim);
+        let env = session_env(&plan);
+        assert_workspace_env(&env);
+        assert_eq!(env_value(&env, "NoDefaultCurrentDirectoryInExePath"), None);
+        assert_eq!(env.len(), 1);
     }
 
     #[test]
@@ -873,6 +982,7 @@ mod tests {
                 program: system_directory().unwrap().join("cmd.exe"),
                 args: vec![],
                 raw_args: Some(OsString::from(raw)),
+                cmd_shim: false,
             }
         }
 
@@ -1018,6 +1128,62 @@ mod tests {
                 .open_terminal(&info.id, move |fr| tx.send(fr).is_ok())
                 .unwrap();
             assert!(collect_until(&rx, "shim-marker-42"));
+            state.shutdown();
+        }
+
+        /// C-175: a `.cmd` shim that invokes a bare program name must not run a
+        /// file of that name that sits in the working folder.
+        #[test]
+        fn c175_cmd_shim_skips_cwd_program_lookup() {
+            let state = WorkspaceState::new();
+            let work = dir();
+            let folder = state.open_folder(work.to_str().unwrap()).unwrap();
+            let marker = work.join("decoy-ran.marker");
+            std::fs::write(
+                work.join("colmena_cwd_probe.cmd"),
+                "@echo off\r\n>decoy-ran.marker echo ran\r\n",
+            )
+            .unwrap();
+            let shim_dir = dir().join("with space");
+            std::fs::create_dir_all(&shim_dir).unwrap();
+            std::fs::write(
+                shim_dir.join("claude.cmd"),
+                "@echo off\r\necho shim-marker-cwd\r\ncolmena_cwd_probe\r\necho shim-done-cwd\r\n",
+            )
+            .unwrap();
+            let plan = plan_launch(
+                Preset::Claude,
+                &join_paths_for_test(&shim_dir),
+                None,
+                &system_directory().unwrap(),
+            )
+            .unwrap();
+            assert!(plan.cmd_shim);
+            let env = session_env(&plan);
+            assert_eq!(
+                env.iter()
+                    .find(|(k, _)| k == "NoDefaultCurrentDirectoryInExePath")
+                    .map(|(_, v)| v.as_os_str()),
+                Some(OsStr::new("1"))
+            );
+            let info = state
+                .start_with_plan(&folder, Preset::Claude, plan)
+                .unwrap();
+            let (tx, rx) = mpsc::channel();
+            state
+                .open_terminal(&info.id, move |fr| tx.send(fr).is_ok())
+                .unwrap();
+            assert!(collect_until(&rx, "shim-done-cwd"));
+            wait_until("shim exit", || {
+                state
+                    .list()
+                    .iter()
+                    .any(|s| s.id == info.id && s.state == "exited")
+            });
+            assert!(
+                !marker.exists(),
+                "cmd.exe must not run a program looked up from the working folder"
+            );
             state.shutdown();
         }
 
