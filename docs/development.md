@@ -159,7 +159,34 @@ The script finds `tauri-driver` in `%USERPROFILE%\.cargo\bin` or on `PATH`.
    pnpm --filter @colmena/desktop tauri dev
    ```
 
-The first Rust build downloads and compiles crates, so it takes a few minutes. When it finishes, a window titled **Colmena** opens and displays `Colmena v0.1.0`.
+The first Rust build downloads and compiles crates, so it takes a few minutes. When it finishes, a window titled **Colmena** opens. The home screen shows `Colmena v0.1.0` and two buttons:
+
+- **Open the workspace** opens the early workspace, where agents run in terminals inside the app (feature 016, PR #104).
+- **Preview the office and the 3D world (sample data)** opens a read-only showcase of the office and the 3D world filled with sample data (feature 015, PR #96). Nothing in the preview is live.
+
+### Workspace
+
+Press **Open the workspace**. The header has a **Project folder** field, **Open**, and **Back** (returns to the home screen). The note on the screen reads: `Early version: agents run in terminals here. Tasks, worktrees and the live office come later.`
+
+1. Type an absolute folder path and press **Open**, or press Enter in the field. Surrounding spaces and one pair of double quotes (as in Explorer's **Copy as path**) are accepted. On success the field is replaced with the canonical path, and that path is filled in the next time you open the workspace. On failure the screen shows `Folder not found` or `Not a folder`.
+2. Until a folder is open, the screen shows `Open a project folder to start agents.` After a successful open with no sessions yet, it shows `No agents yet. Use New agent.`
+3. Press **New agent** and choose **Claude Code**, **Grok Build**, **OpenCode**, or **PowerShell**. Each choice starts that preset's program. Claude Code, Grok Build and OpenCode must be installed and found on `PATH`. PowerShell starts from the Windows system folder. If a program is missing, the screen shows `<Label> was not found on PATH. Install it, or start it from PowerShell.`
+4. Select a session in the roster on the left to see its terminal on the right. Type in the terminal as in a normal console. Resizing the window resizes the terminal. An ended session keeps its output on screen.
+5. **Stop** appears while the selected session is running. It ends the process and keeps the session in the roster as ended. **Remove** on a running session is replaced by **Confirm remove** and **Cancel**. On an ended session, **Remove** takes effect at once. Removing the selected session clears the terminal area.
+6. **Back** returns to the home screen. Sessions keep running until you stop or remove them, or until you close the app. Closing the window shuts down remaining sessions.
+
+Limits that the current code enforces:
+
+- At most 16 terminals can run at once. A further start shows `Too many running terminals (16). Stop one first.`
+- At most 16 ended sessions are kept. When a 17th session ends, the oldest ended session disappears from the roster.
+- After you leave the workspace with **Back** and open it again, press **Open** before **New agent** is enabled. Existing sessions still appear in the roster.
+- The workspace never writes to the project folder by itself.
+
+The Windows manual check **C-179** (open a real folder, start PowerShell and Claude Code, type, resize, stop, remove, close the app, and confirm in Task Manager that no leftover process remains) has not been recorded as run.
+
+### Preview
+
+Press **Preview the office and the 3D world (sample data)**. The preview shows the banner `Preview with sample data. Nothing here is real yet.`, the tabs **Office** and **3D world**, and **Back** to the home screen. The preview does not start agents and does not open a project folder.
 
 ## 3. Commands
 
@@ -186,21 +213,21 @@ Additional commands from [`AGENTS.md`](../AGENTS.md):
 | --- | --- |
 | `cargo build --workspace` | Builds every Rust crate without the Tauri bundle step. |
 | `pnpm --filter @colmena/desktop tauri dev` | Starts the desktop app in development mode with live reload. |
-| `cargo run -p colmena-contracts --example export_ts` | Regenerates the TypeScript contract types in `contracts/generated/ts/`. |
+| `cargo run -p colmena-contracts --example export_ts` | Regenerates the TypeScript contract types in `contracts/generated/ts/` and the JSON Schema files in `contracts/schema/`. |
 
-## 4. Regenerating contract types
+## 4. Regenerating contract types and JSON Schema
 
-Shared contract types live in Rust inside `contracts/` (`colmena-contracts`), which is the single source of truth ([decision 0002](decisions/0002-contracts-generated-from-rust.md)). Only Claude modifies `contracts/`.
+Shared contract types live in Rust inside `contracts/` (`colmena-contracts`), which is the single source of truth ([decision 0002](decisions/0002-contracts-generated-from-rust.md)). Only Claude modifies `contracts/`. TypeScript in `contracts/generated/ts/` and JSON Schema in `contracts/schema/` are generated from those types (PR #22).
 
-Never edit files under `contracts/generated/ts/` by hand. After changing a contract type:
+Never edit files under `contracts/generated/ts/` or `contracts/schema/` by hand. After changing a contract type:
 
-1. Regenerate the TypeScript files from the repository root:
+1. Regenerate the TypeScript files and the JSON Schema from the repository root:
 
    ```powershell
    cargo run -p colmena-contracts --example export_ts
    ```
 
-   If you add a new exported type, also register it in `render()` inside `contracts/src/ts_export.rs` (see [`contracts/README.md`](../contracts/README.md)).
+   The same command writes both folders. If you add a new exported type, also register it in `render()` inside `contracts/src/ts_export.rs` (see [`contracts/README.md`](../contracts/README.md)).
 
 2. Verify that the generated files match the Rust definitions:
 
@@ -208,7 +235,7 @@ Never edit files under `contracts/generated/ts/` by hand. After changing a contr
    cargo test -p colmena-contracts
    ```
 
-   The test `c04_generated_ts_is_up_to_date` (also run by `cargo test --workspace`) fails if the committed files are out of date.
+   The tests `c04_generated_ts_is_up_to_date` and `c19_generated_schema_is_up_to_date` (also run by `cargo test --workspace`) fail if the committed files are out of date. `c18_no_orphan_ts_files` and `c19_generated_schema_is_up_to_date` also fail if a generated folder contains a file that no type produces.
 
 3. Commit the regenerated files together with the Rust changes.
 
