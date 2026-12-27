@@ -1,0 +1,1 @@
+This feature folder has no spec.md, so T1 reports MissingSpec.
